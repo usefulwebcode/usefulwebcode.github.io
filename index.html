@@ -2,14 +2,17 @@
 <html lang="zh-Hant" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" id="themeColorMeta" content="#090e1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090e1a'/%3E%3Cpath d='M8 50L25 22l10 14 7-10 14 24H8z' fill='%2338bdf8'/%3E%3Ccircle cx='46' cy='16' r='4' fill='%23fbbf24'/%3E%3C/svg%3E" />
   <title>台灣山區 72 小時氣象與觀星預報儀表板</title>
-  <meta name="description" content="台灣山區露營與觀星專用 72 小時逐時預報儀表板：整合高/中/低雲層、降雨機率與時雨量、風速陣風蒲福風級、露點霧況、動態月相觀星指數，以及 ECMWF 9km / GFS / JMA / ICON 四模式差異比對。" />
-  <meta name="theme-color" content="#090e1a" />
+  <meta name="description" content="台灣山區露營與觀星專用 72 小時逐時預報儀表板（支援手機 APP 版面）：整合高/中/低雲層、降雨機率與時雨量、雙層風速陣風蒲福風級、露點霧況、動態月相觀星指數，以及 ECMWF 9km / GFS / JMA / ICON 四模式差異比對。" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="🏔️ 台灣山區 72 小時氣象與觀星預報儀表板" />
-  <meta property="og:description" content="逐時分層雲量、24 小時雨量與雙層陣風圖、露點霧況、月相觀星指數，以及 ECMWF 9km / GFS / JMA / ICON 多模式共識比對。" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090e1a'/%3E%3Cpath d='M8 50 L25 22 L37 40 L45 29 L56 50 Z' fill='%2338bdf8' fill-opacity='0.88'/%3E%3Ccircle cx='46' cy='17' r='5.5' fill='%23fbbf24'/%3E%3Ccircle cx='20' cy='15' r='1.8' fill='%23f1f5f9'/%3E%3Ccircle cx='33' cy='12' r='1.4' fill='%23f1f5f9'/%3E%3C/svg%3E" />
+  <meta property="og:description" content="行動 APP 響應式介面｜逐時分層雲量、24 小時雨量與雙層陣風大圖、露點霧況、月相觀星指數，以及 ECMWF 9km / GFS / JMA / ICON 多模式共識比對。" />
   <style>
     /* ==========================================================================
        1. 設計系統與主題變數 (深色星空觀測台 / 淺色工程儀表板)
@@ -1392,57 +1395,82 @@
     }
 
     /* ==========================================================================
-       7. 24 小時大圖彈出視窗 (Detail Chart Modal)
+       7. 24 小時大圖與地點設定原生 <dialog> Bottom Sheet / Modal
        ========================================================================== */
-    body.modal-open {
+    dialog.app-sheet {
+      margin: auto;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      width: min(960px, calc(100vw - 24px));
+      max-width: min(960px, calc(100vw - 24px));
+      max-height: 92dvh;
       overflow: hidden;
     }
 
-    .chart-modal-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      background: rgba(2, 6, 23, 0.76);
+    dialog.app-sheet.location-sheet {
+      width: min(640px, calc(100vw - 24px));
+      max-width: min(640px, calc(100vw - 24px));
+    }
+
+    dialog.app-sheet[open] {
+      display: flex;
+      flex-direction: column;
+      animation: sheet-fade-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes sheet-fade-in {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    dialog.app-sheet:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog.app-sheet::backdrop {
+      background: rgba(2, 6, 23, 0.74);
       backdrop-filter: blur(5px);
       -webkit-backdrop-filter: blur(5px);
-      display: flex;
-      align-items: center;
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    [data-theme="light"] dialog.app-sheet::backdrop {
+      background: rgba(15, 23, 42, 0.48);
+    }
+
+    .sheet-handle-bar {
+      display: none;
       justify-content: center;
-      padding: 14px;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
+      padding: 10px 0 4px;
+      flex-shrink: 0;
     }
 
-    [data-theme="light"] .chart-modal-overlay {
-      background: rgba(15, 23, 42, 0.52);
-    }
-
-    .chart-modal-overlay.open {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
     }
 
     .chart-modal-dialog {
-      width: min(960px, 100%);
-      max-height: 92vh;
+      width: 100%;
       overflow-y: auto;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-lg);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      overscroll-behavior: contain;
       padding: 20px 22px;
-      transform: translateY(14px) scale(0.985);
-      transition: transform 0.22s ease;
       display: flex;
       flex-direction: column;
       gap: 14px;
-    }
-
-    .chart-modal-overlay.open .chart-modal-dialog {
-      transform: translateY(0) scale(1);
     }
 
     .chart-modal-header {
@@ -1622,6 +1650,12 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+    }
+
+    .mm-view-tabs-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
     }
 
     .mm-subbar {
@@ -1947,274 +1981,1834 @@
       color: var(--status-danger-fg);
       background: var(--status-danger-bg);
     }
+
+    /* ==========================================================================
+       10. 響應式手機 APP 版面系統（Container Query + 原生 Bottom Sheet + 4 分頁導覽）
+       ========================================================================== */
+    @property --fade-start {
+      syntax: "<length>";
+      inherits: false;
+      initial-value: 0px;
+    }
+
+    @property --fade-end {
+      syntax: "<length>";
+      inherits: false;
+      initial-value: 0px;
+    }
+
+    :root {
+      --target-size: 24px;
+      --app-bar-h: 58px;
+      --bottom-nav-h: 64px;
+    }
+
+    @media (pointer: coarse) {
+      :root {
+        --target-size: 44px;
+      }
+    }
+
+    html {
+      scroll-padding-top: calc(var(--app-bar-h) + env(safe-area-inset-top, 0px) + 12px);
+      scroll-padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 16px);
+    }
+
+    body {
+      overflow-wrap: break-word;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, h3, .panel-title, .day-title, .chart-modal-title {
+      text-wrap: balance;
+    }
+
+    p, li {
+      text-wrap: pretty;
+    }
+
+    :where(a, code) {
+      overflow-wrap: anywhere;
+    }
+
+    .app-shell {
+      container: app / inline-size;
+      min-height: 100dvh;
+      position: relative;
+      width: 100%;
+    }
+
+    /* 桌機「📱 手機預覽」置中手機框架 */
+    @media (min-width: 821px) {
+      html[data-view-mode="mobile"] body {
+        background:
+          radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent-primary) 13%, var(--bg-body)), var(--bg-body) 58%);
+        padding: 14px 12px;
+      }
+
+      html[data-view-mode="mobile"] .app-shell {
+        max-width: 430px;
+        margin: 0 auto;
+        min-height: calc(100dvh - 28px);
+        background: var(--bg-body);
+        border: 1px solid var(--border-strong);
+        border-radius: 28px;
+        box-shadow: 0 28px 72px rgba(0, 0, 0, 0.55);
+        overflow-x: clip;
+      }
+
+      html[data-view-mode="mobile"] .mobile-bottom-nav {
+        width: 428px;
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        bottom: 14px;
+        border-radius: 0 0 27px 27px;
+      }
+
+      html[data-view-mode="mobile"] .toast {
+        left: 50%;
+        right: auto;
+        transform: translate(-50%, 12px);
+        width: min(398px, calc(100vw - 32px));
+        bottom: calc(var(--bottom-nav-h) + 26px);
+      }
+
+      html[data-view-mode="mobile"] .toast.show {
+        transform: translate(-50%, 0);
+      }
+
+      html[data-view-mode="mobile"] .mobile-icon-btn.mobile-exit-preview-btn,
+      html[data-view-mode="mobile"] .settings-action-btn.mobile-exit-preview-btn {
+        display: inline-flex;
+      }
+    }
+
+    /* 預設隱藏行動專屬元件與桌機預覽返回鍵 */
+    .mobile-app-bar,
+    .mobile-bottom-nav,
+    .mobile-hero-card,
+    .mobile-day-pills,
+    .mobile-chart-switch,
+    .mobile-settings-hub,
+    .hourly-view-toolbar,
+    .hourly-card-list,
+    .chart-pan-hint,
+    .mobile-icon-btn.mobile-exit-preview-btn,
+    .settings-action-btn.mobile-exit-preview-btn {
+      display: none;
+    }
+
+    .desktop-model-mount {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .chart-scroll-area {
+      width: 100%;
+    }
+
+    .sheet-body-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 頂部行動 App Bar */
+    .mobile-app-bar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-color);
+      padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mobile-loc-trigger {
+      appearance: none;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border-radius: 12px;
+      padding: 6px 10px;
+      min-height: 44px;
+      min-width: 0;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .mobile-loc-trigger:hover,
+    .mobile-loc-trigger:focus-visible {
+      border-color: var(--accent-primary);
+      background: var(--bg-surface-hover);
+      outline: none;
+    }
+
+    .mobile-loc-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+      min-width: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .mobile-loc-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mobile-loc-caret {
+      color: var(--accent-primary);
+      font-size: 0.72rem;
+      flex-shrink: 0;
+    }
+
+    .mobile-loc-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .mobile-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--status-info-fg);
+      flex-shrink: 0;
+    }
+
+    .mobile-status-dot.is-live { background: var(--status-good-fg); }
+    .mobile-status-dot.is-offline { background: var(--status-warn-fg); }
+    .mobile-status-dot.is-snapshot { background: var(--status-snapshot-fg); }
+
+    .mobile-bar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mobile-icon-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      min-width: 40px;
+      min-height: 40px;
+      padding: 0 9px;
+      border-radius: 11px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.16s ease;
+    }
+
+    .mobile-icon-btn:hover,
+    .mobile-icon-btn:focus-visible {
+      border-color: var(--accent-primary);
+      background: var(--bg-surface-hover);
+      outline: none;
+    }
+
+    .mobile-icon-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* 行動總覽 Hero 速覽卡 */
+    .mobile-hero-card {
+      background:
+        linear-gradient(155deg, color-mix(in srgb, var(--accent-primary) 13%, var(--bg-surface)), var(--bg-surface) 58%);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 15px 15px 13px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 12px;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .hero-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .hero-temp-block {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hero-temp-main {
+      font-family: var(--font-mono);
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--text-primary);
+    }
+
+    .hero-temp-sub {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .hero-star-banner {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      border: 1px solid color-mix(in srgb, var(--accent-star) 35%, var(--border-color));
+      background: var(--accent-star-bg);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: border-color 0.16s ease, transform 0.14s ease;
+    }
+
+    .hero-star-banner:active {
+      transform: scale(0.99);
+    }
+
+    .hero-star-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .hero-star-kicker {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--accent-star);
+      letter-spacing: 0.02em;
+    }
+
+    .hero-star-val {
+      font-size: 0.9rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+    }
+
+    .hero-star-score {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+    }
+
+    .hero-star-num {
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .hero-star-stars {
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+    }
+
+    .hero-metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .hero-mini-tile {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 7px 8px;
+      min-width: 0;
+    }
+
+    .hero-mini-k {
+      font-size: 0.67rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .hero-mini-v {
+      font-size: 0.79rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-mini-sub {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-footer-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      padding-top: 6px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    /* 行動三日切換列 */
+    .mobile-day-pills {
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .mobile-day-pills-track {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .mobile-day-pills-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .day-pill-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 6px 12px;
+      min-height: 36px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      white-space: nowrap;
+      flex: none;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .day-pill-btn.active {
+      background: var(--accent-primary);
+      border-color: transparent;
+      color: #0b1120;
+    }
+
+    [data-theme="light"] .day-pill-btn.active {
+      color: #ffffff;
+    }
+
+    /* 圖表分頁頂部子切換器 */
+    .mobile-chart-switch {
+      display: none;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .mobile-chart-switch .tab-btn {
+      min-height: 40px;
+      justify-content: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.82rem;
+    }
+
+    /* 逐時卡片與檢視切換列 */
+    .hourly-view-toolbar {
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .segmented-mini {
+      display: inline-flex;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .segmented-mini button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 5px 11px;
+      min-height: 34px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .segmented-mini button.active {
+      background: var(--accent-primary);
+      color: #0b1120;
+    }
+
+    [data-theme="light"] .segmented-mini button.active {
+      color: #ffffff;
+    }
+
+    .hourly-card-list {
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hour-card {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hour-card.is-night {
+      background: var(--row-night-solid);
+      border-left-color: #6366f1;
+    }
+
+    .hour-card.is-star-great {
+      background: var(--row-star-solid);
+      border-left-color: var(--accent-star);
+    }
+
+    .hour-card.is-alert {
+      background: var(--row-alert-solid);
+      border-left-color: var(--status-danger-fg);
+    }
+
+    .hour-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .hour-card-time {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hour-card-clock {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .hour-card-wmo {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .hour-card-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .hour-card-temp {
+      text-align: right;
+      font-family: var(--font-mono);
+      line-height: 1.15;
+    }
+
+    .hour-card-temp strong {
+      font-size: 1rem;
+      color: var(--text-primary);
+      display: block;
+    }
+
+    .hour-card-temp span {
+      font-size: 0.67rem;
+      color: var(--text-muted);
+    }
+
+    .hour-card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .hour-stat-cell {
+      background: color-mix(in srgb, var(--bg-surface) 75%, transparent);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .hour-stat-k {
+      font-size: 0.66rem;
+      color: var(--text-muted);
+    }
+
+    .hour-stat-v {
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .hour-card-details {
+      border-top: 1px dashed var(--border-color);
+      padding-top: 7px;
+    }
+
+    .hour-card-details summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      min-height: 28px;
+    }
+
+    .hour-card-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .hour-card-details[open] .hour-detail-chevron {
+      transform: rotate(180deg);
+    }
+
+    .hour-detail-chevron {
+      display: inline-block;
+      transition: transform 0.16s ease;
+      color: var(--accent-primary);
+    }
+
+    .hour-detail-body {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hour-detail-body .cloud-bars {
+      width: 100%;
+    }
+
+    .hour-detail-body .wind-cell-box {
+      min-width: 0;
+      width: 100%;
+    }
+
+    /* 行動設定與工具頁（Tab 4） */
+    .mobile-settings-hub {
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .settings-group-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 14px 15px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settings-group-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .settings-loc-summary {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.16s ease;
+    }
+
+    .settings-loc-summary:hover {
+      border-color: var(--accent-primary);
+    }
+
+    .settings-loc-main {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .settings-loc-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .settings-loc-sub {
+      font-size: 0.74rem;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .settings-quick-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .settings-action-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      border-radius: 11px;
+      padding: 10px 10px;
+      min-height: 44px;
+      font-family: var(--font-sans);
+      font-size: 0.81rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
+      transition: all 0.16s ease;
+    }
+
+    .settings-action-btn:hover,
+    .settings-action-btn:focus-visible {
+      border-color: var(--accent-primary);
+      background: var(--bg-surface-hover);
+      outline: none;
+    }
+
+    .settings-action-btn.primary {
+      background: var(--accent-primary);
+      border-color: transparent;
+      color: #0b1120;
+    }
+
+    [data-theme="light"] .settings-action-btn.primary {
+      color: #ffffff;
+    }
+
+    .mobile-model-mount .select-input {
+      width: 100%;
+      min-height: 44px;
+    }
+
+    .settings-meta-note {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* 固定底部 4 分頁導覽列 */
+    .mobile-bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 80;
+      background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-strong);
+      padding: 5px max(8px, env(safe-area-inset-right, 0px)) max(7px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .bottom-nav-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      min-height: 50px;
+      border-radius: 12px;
+      padding: 6px 4px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: var(--font-sans);
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+      transition: color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .bottom-nav-btn svg {
+      width: 21px;
+      height: 21px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.16s ease;
+    }
+
+    .bottom-nav-btn[aria-current="page"] {
+      color: var(--accent-primary);
+      background: color-mix(in srgb, var(--accent-primary) 11%, transparent);
+    }
+
+    /* 非僅靠色彩指示選中分頁（WCAG 1.4.1）：頂部形狀指示條 */
+    .bottom-nav-btn[aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 3px;
+      border-radius: 999px;
+      border-block-start: 3px solid var(--accent-primary);
+    }
+
+    .bottom-nav-btn[aria-current="page"] svg {
+      transform: translateY(-1px);
+    }
+
+    /* 單列水平捲動分頁條與邊緣淡出提示 */
+    .h-scroll-fade {
+      --fade-size: 2rem;
+      --fade-dir: right;
+      --fade-start-pos: 0;
+      --fade-end-pos: 100%;
+      scroll-padding-inline: var(--fade-size);
+    }
+
+    @supports (animation-timeline: scroll(self inline)) {
+      .h-scroll-fade {
+        mask:
+          linear-gradient(black, black) no-clip subtract,
+          linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+          linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+        animation: mwg-reveal-fade-start linear both, mwg-hide-fade-end linear both;
+        animation-timeline: scroll(self inline);
+        animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+      }
+    }
+
+    @keyframes mwg-reveal-fade-start {
+      to { --fade-start: var(--fade-size); }
+    }
+
+    @keyframes mwg-hide-fade-end {
+      from { --fade-end: var(--fade-size); }
+    }
+
+    /* 手機版 Bottom Sheet 幾何對齊 */
+    @media (max-width: 820px) {
+      dialog.app-sheet[open],
+      dialog.app-sheet.location-sheet[open] {
+        margin: auto 0 0 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: 92dvh;
+        border-radius: 22px 22px 0 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+      }
+
+      dialog.app-sheet .sheet-handle-bar {
+        display: flex;
+      }
+
+      dialog.app-sheet .chart-modal-dialog {
+        padding: 6px 14px max(18px, env(safe-area-inset-bottom, 0px));
+      }
+
+      .toast {
+        left: 14px;
+        right: 14px;
+        bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
+        text-align: center;
+      }
+    }
+
+    html[data-view-mode="mobile"] dialog.app-sheet[open],
+    html[data-view-mode="mobile"] dialog.app-sheet.location-sheet[open] {
+      margin: auto auto 14px auto;
+      width: min(430px, 100vw);
+      max-width: min(430px, 100vw);
+      max-height: 88dvh;
+      border-radius: 22px 22px 26px 26px;
+    }
+
+    html[data-view-mode="mobile"] dialog.app-sheet .sheet-handle-bar {
+      display: flex;
+    }
+
+    html[data-view-mode="mobile"] dialog.app-sheet .chart-modal-dialog {
+      padding: 6px 14px 18px;
+    }
+
+    /* ==========================================================================
+       容器查詢：手機 APP 模式（<= 820px 或桌機啟用 430px 手機預覽）
+       ========================================================================== */
+    @container app (inline-size <= 820px) {
+      .mobile-app-bar {
+        display: flex;
+      }
+
+      .mobile-bottom-nav {
+        display: grid;
+      }
+
+      .header-card {
+        display: none;
+      }
+
+      .container {
+        padding: 12px 12px calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px) + 22px);
+      }
+
+      /* 4 分頁切換顯示控制 */
+      .app-shell[data-active-tab="overview"] [data-app-panel]:not([data-app-panel="overview"]),
+      .app-shell[data-active-tab="charts"] [data-app-panel]:not([data-app-panel="charts"]),
+      .app-shell[data-active-tab="hourly"] [data-app-panel]:not([data-app-panel="hourly"]),
+      .app-shell[data-active-tab="settings"] [data-app-panel]:not([data-app-panel="settings"]) {
+        display: none !important;
+      }
+
+      /* 圖表分頁子視圖控制（72h 趨勢圖 vs 多模式比對） */
+      .mobile-chart-switch {
+        display: grid;
+      }
+
+      .app-shell[data-mobile-chart="trend"] #multiModelPanel,
+      .app-shell[data-mobile-chart="multimodel"] #trendChartPanel {
+        display: none !important;
+      }
+
+      /* 總覽分頁元件 */
+      .mobile-hero-card {
+        display: flex;
+      }
+
+      .mobile-day-pills {
+        display: flex;
+      }
+
+      .summary-grid {
+        display: flex;
+        flex-direction: row;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 12px;
+        padding-bottom: 6px;
+        margin-bottom: 12px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .summary-grid::-webkit-scrollbar {
+        display: none;
+      }
+
+      .summary-grid .day-card {
+        flex: 0 0 93%;
+        scroll-snap-align: center;
+        padding: 15px 14px;
+      }
+
+      .summary-grid.is-stack-all {
+        display: flex;
+        flex-direction: column;
+        overflow-x: visible;
+        scroll-snap-type: none;
+      }
+
+      .summary-grid.is-stack-all .day-card {
+        flex: 1 1 auto;
+      }
+
+      .day-metrics {
+        gap: 8px;
+      }
+
+      .card-stats-row {
+        font-size: 0.72rem;
+      }
+
+      /* 面板緊湊化 */
+      .panel {
+        padding: 14px 13px;
+        border-radius: 15px;
+        margin-bottom: 14px;
+      }
+
+      .panel-header,
+      .mm-panel-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 9px;
+        margin-bottom: 10px;
+      }
+
+      .mm-header-actions {
+        display: none;
+      }
+
+      .mm-view-tabs-row {
+        margin-bottom: 10px;
+      }
+
+      #mmToggleBtn {
+        display: none;
+      }
+
+      .mm-collapsed-body {
+        display: block;
+      }
+
+      /* 單列水平滑動頁籤列（tabs 指南） */
+      .tab-group,
+      .mm-subtabs,
+      .mm-model-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: inline proximity;
+        max-width: 100%;
+      }
+
+      .tab-group::-webkit-scrollbar,
+      .mm-subtabs::-webkit-scrollbar,
+      .mm-model-pills::-webkit-scrollbar {
+        display: none;
+      }
+
+      .tab-btn,
+      .mm-chip-btn,
+      .mm-model-pill,
+      .mm-subtabs > *,
+      .mm-model-pills > * {
+        flex: none;
+        white-space: nowrap;
+        scroll-snap-align: start;
+      }
+
+      .tab-btn,
+      .mm-chip-btn,
+      .mm-model-pill {
+        min-height: 36px;
+      }
+
+      /* 圖表橫向捲動與下方固定讀數卡 */
+      .chart-pan-hint {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.71rem;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+      }
+
+      .chart-wrapper {
+        overflow: visible;
+      }
+
+      .chart-scroll-area {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--bg-surface-2) 45%, transparent);
+        padding-bottom: 4px;
+      }
+
+      .chart-svg,
+      .mm-chart-svg {
+        min-width: 640px;
+        min-height: 220px;
+      }
+
+      .chart-tooltip,
+      .mm-tooltip {
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100%;
+        min-width: 0;
+        margin-top: 10px;
+        opacity: 1 !important;
+        pointer-events: auto;
+        background: var(--bg-surface-2);
+        box-shadow: none;
+        padding: 10px 12px;
+      }
+
+      .chart-tooltip:empty::before {
+        content: "👆 點擊或左右滑動上方圖表，在此檢視該小時詳細數據";
+        display: block;
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        padding: 4px 0;
+      }
+
+      .mm-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      /* 逐時分頁：行動卡片檢視與表格切換 */
+      .hourly-view-toolbar {
+        display: flex;
+      }
+
+      .app-shell[data-hourly-view="cards"] .hourly-card-list {
+        display: flex;
+      }
+
+      .app-shell[data-hourly-view="cards"] #forecastTableContainer {
+        display: none;
+      }
+
+      .app-shell[data-hourly-view="table"] .hourly-card-list {
+        display: none;
+      }
+
+      .app-shell[data-hourly-view="table"] #forecastTableContainer {
+        display: block;
+        max-height: 62dvh;
+      }
+
+      /* 設定分頁 */
+      .mobile-settings-hub {
+        display: flex;
+      }
+
+      details.formula-box {
+        padding: 14px 15px;
+        border-radius: 15px;
+      }
+
+      .formula-content {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      /* 地點 Bottom Sheet 內表單垂直行動化 */
+      dialog.app-sheet .params-bar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 12px;
+        gap: 10px;
+      }
+
+      dialog.app-sheet .param-field,
+      dialog.app-sheet .param-field.grow {
+        flex: none;
+        width: 100%;
+        min-width: 0;
+      }
+
+      dialog.app-sheet .input-field,
+      dialog.app-sheet .date-step-btn,
+      dialog.app-sheet .date-lock-btn {
+        min-height: 42px;
+      }
+
+      dialog.app-sheet .param-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      dialog.app-sheet .param-actions .btn {
+        justify-content: center;
+        min-height: 44px;
+      }
+
+      dialog.app-sheet .fav-bar {
+        padding: 11px 12px;
+      }
+    }
+
+    /* 24 小時大圖 Bottom Sheet 行動化（因 <dialog> 位於 top layer，需媒體查詢與 view-mode 並行） */
+    @media (max-width: 820px) {
+      dialog.chart-detail-sheet .modal-kpi-grid,
+      dialog.chart-detail-sheet .modal-period-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      dialog.chart-detail-sheet .chart-modal-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      dialog.chart-detail-sheet .tab-group {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      dialog.chart-detail-sheet .tab-btn {
+        flex: none;
+        white-space: nowrap;
+      }
+
+      dialog.chart-detail-sheet .chart-scroll-area {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      dialog.chart-detail-sheet .modal-chart-svg {
+        min-width: 560px;
+        min-height: 220px;
+      }
+
+      dialog.chart-detail-sheet .chart-tooltip {
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100%;
+        min-width: 0;
+        margin-top: 8px;
+        opacity: 1 !important;
+        background: var(--bg-surface);
+        box-shadow: none;
+      }
+
+      dialog.chart-detail-sheet .chart-tooltip:empty::before {
+        content: "👆 點擊或滑動上方 24 小時大圖檢視該小時詳情";
+        display: block;
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 0.74rem;
+        padding: 4px 0;
+      }
+
+      dialog.app-sheet .params-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      dialog.app-sheet .param-field,
+      dialog.app-sheet .param-field.grow {
+        flex: none;
+        width: 100%;
+      }
+
+      dialog.app-sheet .param-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-kpi-grid,
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-period-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .chart-scroll-area {
+      overflow-x: auto;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-svg {
+      min-width: 540px;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .chart-tooltip {
+      position: static !important;
+      left: auto !important;
+      top: auto !important;
+      width: 100%;
+      min-width: 0;
+      margin-top: 8px;
+      opacity: 1 !important;
+      background: var(--bg-surface);
+      box-shadow: none;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .chart-tooltip:empty::before {
+      content: "👆 點擊或滑動上方 24 小時大圖檢視該小時詳情";
+      display: block;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      padding: 4px 0;
+    }
+
+    html[data-view-mode="mobile"] dialog.app-sheet .params-bar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    html[data-view-mode="mobile"] dialog.app-sheet .param-field,
+    html[data-view-mode="mobile"] dialog.app-sheet .param-field.grow {
+      flex: none;
+      width: 100%;
+    }
+
+    html[data-view-mode="mobile"] dialog.app-sheet .param-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- 1. 頂部儀表板 Header -->
-    <header class="header-card">
-      <div class="header-top">
-        <div class="title-group">
-          <h1>
-            <span id="headerTitleText">🏔️ 新竹縣尖石鄉新樂村一帶 氣象與觀星逐時預報</span>
-            <span id="statusBadge" class="pill status-info">連線中...</span>
-          </h1>
-          <div class="meta-pills">
-            <span class="pill" id="locPill">📍 新竹縣尖石鄉新樂村一帶</span>
-            <span class="pill" id="coordPill">🌐 24.7389°N, 121.2740°E</span>
-            <span class="pill" id="elevationPill">⛰️ 海拔 -- m</span>
-            <span class="pill" id="dateRangePill">📅 72 小時即時預報</span>
-          </div>
-        </div>
+  <div class="app-shell" id="appShell" data-active-tab="overview" data-mobile-chart="trend" data-hourly-view="cards">
+    <!-- 0. 行動端固定精簡頂部 App Bar -->
+    <div class="mobile-app-bar" id="mobileAppBar" role="banner">
+      <button id="mobileLocTrigger" class="mobile-loc-trigger" type="button" aria-label="切換觀測地點、起始日期與營地收藏">
+        <span class="mobile-loc-row">
+          <span class="mobile-status-dot" id="mobileStatusDot" aria-hidden="true"></span>
+          <span class="mobile-loc-name" id="mobileLocName">新竹縣尖石鄉新樂村一帶</span>
+          <span class="mobile-loc-caret" aria-hidden="true">▾</span>
+        </span>
+        <span class="mobile-loc-meta" id="mobileLocMeta">📅 72hr 載入中 · ⛰️ -- m</span>
+      </button>
 
-        <div class="controls-bar">
-          <select id="modelSelect" class="select-input" aria-label="數值氣象模式">
-            <option value="best_match">模式：自動最佳組合 (Best Match)</option>
-            <option value="ecmwf_ifs">模式：ECMWF IFS HRES 9km (歐洲高解析)</option>
-            <option value="ecmwf_ifs025">模式：ECMWF IFS 0.25° (歐洲 25km)</option>
-            <option value="gfs_seamless">模式：GFS (美國全球)</option>
-            <option value="jma_seamless">模式：JMA (日本氣象廳)</option>
-          </select>
-
-          <button id="refreshBtn" class="btn btn-primary" type="button">
-            <span id="refreshIcon">🔄</span>
-            <span>手動更新資料</span>
-          </button>
-
-          <button id="shareLinkBtn" class="btn" type="button" title="複製目前地點、座標與起始日期的分享連結（URL 參數同步）">
-            🔗 分享連結
-          </button>
-
-          <button id="exportDefaultHtmlBtn" class="btn" type="button" title="將目前地點設為預設，並另存為連網即時版單一 HTML 檔案（開啟即自動抓取該地點最新預報）">
-            📄 另存預設 HTML
-          </button>
-
-          <button id="exportHtmlBtn" class="btn" type="button" title="將目前預報完整打包為單一離線 HTML（無外部相依）">
-            💾 匯出離線 HTML
-          </button>
-
-          <button id="exportCsvBtn" class="btn" type="button" title="匯出 72 小時完整 CSV">
-            📥 匯出 CSV
-          </button>
-
-          <button id="themeToggleBtn" class="btn" type="button" title="切換深色/淺色主題">
-            ☀️ 淺色模式
-          </button>
-        </div>
+      <div class="mobile-bar-actions">
+        <button id="mobileRefreshBtn" class="mobile-icon-btn" type="button" aria-label="手動更新預報資料" title="手動更新資料">
+          <span id="mobileRefreshIcon" aria-hidden="true">🔄</span>
+        </button>
+        <button id="mobileThemeBtn" class="mobile-icon-btn" type="button" aria-label="切換深色或淺色主題" title="切換深色／淺色主題">
+          <span aria-hidden="true">☀️</span>
+        </button>
+        <button id="mobileExitPreviewBtn" class="mobile-icon-btn mobile-exit-preview-btn" type="button" aria-label="返回桌機寬版檢視" title="返回桌機寬版">
+          <span aria-hidden="true">🖥️</span>
+        </button>
       </div>
+    </div>
 
-      <!-- 起始日期與地點座標調整列 -->
-      <div class="params-bar" aria-label="地點與起始日期設定">
-        <div class="param-field grow">
-          <div class="param-label-row">
-            <label for="locNameInput">地點名稱</label>
-            <span class="param-label-actions">
-              <button id="setDefaultLocBtn" class="param-paste-btn" type="button" title="將目前地點與座標設為此網頁的預設地點（下次開啟自動載入）">🏠 設為預設</button>
-              <button id="lookupNameBtn" class="param-paste-btn" type="button" title="依據目前經緯度自動反查中文行政區／地名">🔍 反查地名</button>
+    <div class="container">
+      <!-- 1. 桌機頂部儀表板 Header -->
+      <header class="header-card">
+        <div class="header-top">
+          <div class="title-group">
+            <h1>
+              <span id="headerTitleText">🏔️ 新竹縣尖石鄉新樂村一帶 氣象與觀星逐時預報</span>
+              <span id="statusBadge" class="pill status-info">連線中...</span>
+            </h1>
+            <div class="meta-pills">
+              <span class="pill" id="locPill">📍 新竹縣尖石鄉新樂村一帶</span>
+              <span class="pill" id="coordPill">🌐 24.7389°N, 121.2740°E</span>
+              <span class="pill" id="elevationPill">⛰️ 海拔 -- m</span>
+              <span class="pill" id="dateRangePill">📅 72 小時即時預報</span>
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <span id="desktopModelMount" class="desktop-model-mount">
+              <select id="modelSelect" class="select-input" aria-label="數值氣象模式">
+                <option value="best_match">模式：自動最佳組合 (Best Match)</option>
+                <option value="ecmwf_ifs">模式：ECMWF IFS HRES 9km (歐洲高解析)</option>
+                <option value="ecmwf_ifs025">模式：ECMWF IFS 0.25° (歐洲 25km)</option>
+                <option value="gfs_seamless">模式：GFS (美國全球)</option>
+                <option value="jma_seamless">模式：JMA (日本氣象廳)</option>
+              </select>
             </span>
+
+            <button id="refreshBtn" class="btn btn-primary" type="button">
+              <span id="refreshIcon">🔄</span>
+              <span>手動更新資料</span>
+            </button>
+
+            <button id="shareLinkBtn" class="btn" type="button" title="複製目前地點、座標與起始日期的分享連結（URL 參數同步）">
+              🔗 分享連結
+            </button>
+
+            <button id="exportDefaultHtmlBtn" class="btn" type="button" title="將目前地點設為預設，並另存為連網即時版單一 HTML 檔案（開啟即自動抓取該地點最新預報）">
+              📄 另存預設 HTML
+            </button>
+
+            <button id="exportHtmlBtn" class="btn" type="button" title="將目前預報完整打包為單一離線 HTML（無外部相依）">
+              💾 匯出離線 HTML
+            </button>
+
+            <button id="exportCsvBtn" class="btn" type="button" title="匯出 72 小時完整 CSV">
+              📥 匯出 CSV
+            </button>
+
+            <button id="themeToggleBtn" class="btn" type="button" title="切換深色/淺色主題">
+              ☀️ 淺色模式
+            </button>
+
+            <button id="desktopPreviewBtn" class="btn" type="button" title="於桌機以置中手機 APP 視窗預覽行動介面">
+              📱 手機預覽
+            </button>
           </div>
-          <input id="locNameInput" class="input-field sans" type="text" value="新竹縣尖石鄉新樂村一帶" placeholder="留空或更換座標時將自動反查地名" />
         </div>
 
-        <div class="param-field">
-          <div class="param-label-row">
-            <label for="latInput">緯度 (Lat)</label>
-            <button id="pasteCoordBtn" class="param-paste-btn" type="button" title="讀取剪貼簿並自動依逗號拆分填入緯度與經度">📋 貼上座標</button>
+        <!-- 共用掛載容器：桌機顯示於 Header，手機動態掛載進 Bottom Sheet -->
+        <div id="desktopLocationMount">
+          <div id="locationParamsMount" class="sheet-body-inner">
+            <!-- 起始日期與地點座標調整列 -->
+            <div class="params-bar" aria-label="地點與起始日期設定">
+              <div class="param-field grow">
+                <div class="param-label-row">
+                  <label for="locNameInput">地點名稱</label>
+                  <span class="param-label-actions">
+                    <button id="setDefaultLocBtn" class="param-paste-btn" type="button" title="將目前地點與座標設為此網頁的預設地點（下次開啟自動載入）">🏠 設為預設</button>
+                    <button id="lookupNameBtn" class="param-paste-btn" type="button" title="依據目前經緯度自動反查中文行政區／地名">🔍 反查地名</button>
+                  </span>
+                </div>
+                <input id="locNameInput" class="input-field sans" type="text" value="新竹縣尖石鄉新樂村一帶" placeholder="留空或更換座標時將自動反查地名" />
+              </div>
+
+              <div class="param-field">
+                <div class="param-label-row">
+                  <label for="latInput">緯度 (Lat)</label>
+                  <button id="pasteCoordBtn" class="param-paste-btn" type="button" title="讀取剪貼簿並自動依逗號拆分填入緯度與經度">📋 貼上座標</button>
+                </div>
+                <input id="latInput" class="input-field" type="text" inputmode="decimal" value="24.7388897" placeholder="24.7389" />
+              </div>
+
+              <div class="param-field">
+                <label for="lonInput">經度 (Lon)</label>
+                <input id="lonInput" class="input-field" type="text" inputmode="decimal" value="121.2740254" placeholder="121.2740" />
+              </div>
+
+              <div class="param-field">
+                <div class="param-label-row">
+                  <span class="date-label-left">
+                    <label for="startDateInput">起始日期</label>
+                    <span class="param-hint" id="endDateHint">共 3 天</span>
+                  </span>
+                  <button id="weekendQuickBtn" class="param-paste-btn" type="button" title="快選最近期週末（週五至週日 3 天）">⛺ 最近週末</button>
+                </div>
+                <div class="date-input-group">
+                  <button id="datePrevBtn" class="date-step-btn" type="button" title="往前移動 1 天 (-1 天)" aria-label="往前移動 1 天">◀</button>
+                  <input id="startDateInput" class="input-field" type="date" value="" />
+                  <button id="dateNextBtn" class="date-step-btn" type="button" title="往後移動 1 天 (+1 天)" aria-label="往後移動 1 天">▶</button>
+                  <button id="dateLockBtn" class="date-lock-btn" type="button" aria-pressed="false" title="未鎖定：每次開啟預設為今日；點擊鎖定目前日期">🔓 未鎖定</button>
+                </div>
+              </div>
+
+              <div class="param-actions">
+                <button id="applyParamsBtn" class="btn btn-primary" type="button">📍 套用並更新</button>
+                <button id="geoBtn" class="btn" type="button" title="使用瀏覽器定位取得目前座標">🎯 目前定位</button>
+              </div>
+            </div>
+
+            <!-- 營地與行程收藏清單列 -->
+            <div class="fav-bar" aria-label="營地與行程收藏清單">
+              <div class="fav-bar-head">
+                <span class="fav-bar-title">
+                  <span>⭐ 營地與行程收藏</span>
+                  <span class="param-hint" id="favCountHint">(0)</span>
+                  <button id="defaultLocJumpBtn" class="fav-default-pill" type="button" title="點擊切換回預設地點"><span>🏠 預設：新竹縣尖石鄉新樂村一帶</span></button>
+                </span>
+                <div class="fav-bar-actions">
+                  <button id="saveSpotBtn" class="param-paste-btn" type="button" title="僅收藏目前地點名稱與座標（點選載入時保留目前日期）">＋ 收藏地點</button>
+                  <button id="saveTripBtn" class="param-paste-btn" type="button" title="收藏目前地點、座標與起始日期（點選載入時同步切換至該行程日期）">＋ 收藏行程(含日期)</button>
+                  <button id="exportFavBtn" class="param-paste-btn" type="button" title="將收藏清單匯出為 JSON 備份檔">📤 匯出</button>
+                  <button id="importFavBtn" class="param-paste-btn" type="button" title="從 JSON 備份檔匯入收藏清單並與現有清單合併">📥 匯入</button>
+                  <input id="importFavFile" type="file" accept=".json,application/json" style="display:none;" />
+                </div>
+              </div>
+              <div class="fav-list" id="favList"></div>
+            </div>
           </div>
-          <input id="latInput" class="input-field" type="text" inputmode="decimal" value="24.7388897" placeholder="24.7389" />
         </div>
 
-        <div class="param-field">
-          <label for="lonInput">經度 (Lon)</label>
-          <input id="lonInput" class="input-field" type="text" inputmode="decimal" value="121.2740254" placeholder="121.2740" />
+        <div class="header-footer">
+          <div id="lastUpdatedText">最後更新時間：尚未完成</div>
+          <div id="moonInfoText">🌙 月相資訊計算中...</div>
+        </div>
+      </header>
+
+      <!-- Tab 1 (總覽)：行動觀測速覽 Hero 卡 -->
+      <section class="mobile-hero-card" id="mobileHeroCard" data-app-panel="overview" aria-label="72 小時觀測重點速覽"></section>
+
+      <!-- Tab 1 (總覽)：三日快速切換列（手機模式顯示） -->
+      <div class="mobile-day-pills" id="mobileDayPills" data-app-panel="overview" aria-label="三日摘要快速切換">
+        <div class="mobile-day-pills-track h-scroll-fade" id="mobileDayPillsTrack"></div>
+        <button id="mobileDayStackBtn" class="day-pill-btn" type="button" title="切換橫向滑動或垂直展開全部三日">☰ 展開</button>
+      </div>
+
+      <!-- 2. 三日摘要總覽卡片 -->
+      <section class="summary-grid" id="summaryGrid" data-app-panel="overview" aria-label="三日氣象摘要"></section>
+
+      <!-- Tab 2 (圖表)：行動圖表子視圖切換器 -->
+      <div class="mobile-chart-switch" id="mobileChartSwitch" data-app-panel="charts" role="tablist" aria-label="圖表分頁切換">
+        <button class="tab-btn active" data-mchart="trend" type="button" aria-selected="true">📈 72h 趨勢圖</button>
+        <button class="tab-btn" data-mchart="multimodel" type="button" aria-selected="false">🔀 多模式比對</button>
+      </div>
+
+      <!-- 3. 互動式純 SVG 多維度趨勢圖表 -->
+      <section class="panel" id="trendChartPanel" data-app-panel="charts">
+        <div class="panel-header">
+          <div class="panel-title">📈 72 小時多維度氣象與觀星趨勢圖</div>
+          <div class="tab-group h-scroll-fade" id="chartTabs" role="tablist">
+            <button class="tab-btn active" data-chart="clouds" type="button" aria-selected="true">☁️ 高／中／低雲層</button>
+            <button class="tab-btn" data-chart="temp_fog" type="button" aria-selected="false">🌡️ 氣溫、露點與濕度</button>
+            <button class="tab-btn" data-chart="rain_star" type="button" aria-selected="false">✨ 降雨、風速與觀星指數</button>
+          </div>
         </div>
 
-        <div class="param-field">
-          <div class="param-label-row">
-            <span class="date-label-left">
-              <label for="startDateInput">起始日期</label>
-              <span class="param-hint" id="endDateHint">共 3 天</span>
+        <div class="chart-legend" id="chartLegend"></div>
+        <div class="chart-pan-hint">
+          <span>↔ 左右滑動檢視 72 小時軸</span>
+          <span>點擊鎖定逐時讀數</span>
+        </div>
+
+        <div class="chart-wrapper" id="chartWrapper">
+          <div class="chart-scroll-area">
+            <svg id="mainChartSvg" class="chart-svg" viewBox="0 0 1000 310" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+          <div id="chartTooltip" class="chart-tooltip"></div>
+        </div>
+      </section>
+
+      <!-- 3B. 多模式差異比對面板（獨立於上方主圖表） -->
+      <section class="panel" id="multiModelPanel" data-app-panel="charts" aria-label="多模式雲層、降雨與風速差異比對">
+        <div class="mm-panel-header">
+          <div class="mm-title-wrap">
+            <div class="panel-title">🔀 多模式差異比對（雲層、降雨與風速）</div>
+            <span id="mmStatusBadge" class="pill status-info">載入中...</span>
+          </div>
+          <div class="mm-header-actions">
+            <button id="mmToggleBtn" class="btn" type="button" title="展開或收合多模式比對面板" style="padding:6px 10px;font-size:0.78rem;">收合 ▲</button>
+          </div>
+        </div>
+
+        <div id="mmPanelBody">
+          <div class="mm-kpi-grid" id="mmKpiGrid"></div>
+
+          <div class="mm-view-tabs-row">
+            <div class="tab-group h-scroll-fade" id="mmViewTabs" role="tablist" aria-label="多模式比對視圖">
+              <button class="tab-btn active" data-mmtab="heatmap" type="button" aria-selected="true">☁️ 雲層熱力共識帶</button>
+              <button class="tab-btn" data-mmtab="rain_cum" type="button" aria-selected="false">🌧️ 降雨時段＋累積曲線</button>
+              <button class="tab-btn" data-mmtab="wind_cmp" type="button" aria-selected="false">💨 風速與陣風比對</button>
+              <button class="tab-btn" data-mmtab="spread" type="button" aria-selected="false">📊 模式分歧包絡圖</button>
+            </div>
+          </div>
+
+          <div class="mm-subbar">
+            <div class="mm-subtabs h-scroll-fade" id="mmSubControls"></div>
+            <div class="mm-model-pills h-scroll-fade" id="mmModelPills" title="點擊切換顯示／隱藏單一模式（分歧包絡圖與累積圖適用）"></div>
+          </div>
+
+          <div class="chart-legend" id="mmChartLegend"></div>
+          <div class="chart-pan-hint">
+            <span>↔ 左右滑動檢視 4 模式共識</span>
+            <span>點擊鎖定時段比對</span>
+          </div>
+
+          <div class="chart-wrapper" id="mmChartWrapper">
+            <div class="chart-scroll-area">
+              <svg id="mmChartSvg" class="mm-chart-svg" viewBox="0 0 1000 260" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+            <div id="mmChartTooltip" class="chart-tooltip mm-tooltip"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 完整 72 小時逐時預報資料表 / 行動卡片流 -->
+      <section class="panel" id="hourlyTablePanel" data-app-panel="hourly">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>🕒 逐時詳細預報（72 小時）</span>
+            <span id="hourlyNowBadge" class="pill status-info" style="display:none;font-size:0.72rem;padding:2px 8px;"></span>
+          </div>
+          <div class="tab-group h-scroll-fade" id="tableFilters"></div>
+        </div>
+
+        <!-- 行動端卡片 / 表格檢視工具列 -->
+        <div class="hourly-view-toolbar">
+          <div class="segmented-mini" role="group" aria-label="逐時資料檢視模式">
+            <button id="hourlyViewCardsBtn" class="active" type="button" aria-pressed="true">📋 卡片</button>
+            <button id="hourlyViewTableBtn" type="button" aria-pressed="false">📊 表格</button>
+          </div>
+          <button id="hourlyExpandAllBtn" class="param-paste-btn" type="button" style="min-height:34px;padding:4px 10px;font-size:0.74rem;">▾ 展開詳細儀表</button>
+        </div>
+
+        <!-- 行動逐時卡片流 -->
+        <div class="hourly-card-list" id="hourlyCardList" aria-label="逐時預報卡片列表"></div>
+
+        <!-- 傳統語意資料表（桌機預設；手機可切換） -->
+        <div class="table-container" id="forecastTableContainer" role="region" tabindex="0" aria-label="72 小時逐時詳細預報資料表">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">時間</th>
+                <th scope="col">天氣</th>
+                <th scope="col">氣溫 / 體感</th>
+                <th scope="col">低 / 中 / 高雲層 (%)</th>
+                <th scope="col">降雨 (機率 / mm)</th>
+                <th scope="col">風速 / 陣風視覺儀表</th>
+                <th scope="col">濕度 / 露點 (ΔT)</th>
+                <th scope="col">霧況 / 能見度</th>
+                <th scope="col">觀星指數</th>
+              </tr>
+            </thead>
+            <tbody id="forecastTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab 4 (設定)：行動設定與工具中心 -->
+      <section class="mobile-settings-hub" id="mobileSettingsHub" data-app-panel="settings" aria-label="觀測設定與匯出工具">
+        <div class="settings-group-card">
+          <div class="settings-group-title">
+            <span>📍 觀測地點、日期與收藏</span>
+            <span class="param-hint" id="settingsFavCount">0 筆收藏</span>
+          </div>
+          <button id="settingsLocTrigger" class="settings-loc-summary" type="button">
+            <span class="settings-loc-main">
+              <span class="settings-loc-title" id="settingsLocTitle">新竹縣尖石鄉新樂村一帶</span>
+              <span class="settings-loc-sub" id="settingsLocSub">24.7389°N, 121.2740°E · 72hr</span>
             </span>
-            <button id="weekendQuickBtn" class="param-paste-btn" type="button" title="快選最近期週末（週五至週日 3 天）">⛺ 最近週末</button>
-          </div>
-          <div class="date-input-group">
-            <button id="datePrevBtn" class="date-step-btn" type="button" title="往前移動 1 天 (-1 天)" aria-label="往前移動 1 天">◀</button>
-            <input id="startDateInput" class="input-field" type="date" value="" />
-            <button id="dateNextBtn" class="date-step-btn" type="button" title="往後移動 1 天 (+1 天)" aria-label="往後移動 1 天">▶</button>
-            <button id="dateLockBtn" class="date-lock-btn" type="button" aria-pressed="false" title="未鎖定：每次開啟預設為今日；點擊鎖定目前日期">🔓 未鎖定</button>
+            <span style="color: var(--accent-primary); font-weight: 700; font-size: 0.82rem; flex-shrink: 0;">編輯 ▸</span>
+          </button>
+          <div class="settings-quick-row">
+            <button id="settingsGeoBtn" class="settings-action-btn" type="button">🎯 目前定位</button>
+            <button id="settingsWeekendBtn" class="settings-action-btn" type="button">⛺ 最近週末</button>
           </div>
         </div>
 
-        <div class="param-actions">
-          <button id="applyParamsBtn" class="btn btn-primary" type="button">📍 套用並更新</button>
-          <button id="geoBtn" class="btn" type="button" title="使用瀏覽器定位取得目前座標">🎯 目前定位</button>
+        <div class="settings-group-card">
+          <div class="settings-group-title">
+            <span>🛰️ 數值氣象模式與顯示</span>
+          </div>
+          <div id="mobileModelMount" class="mobile-model-mount"></div>
+          <div class="settings-quick-row">
+            <button id="settingsThemeBtn" class="settings-action-btn" type="button">☀️ 淺色模式</button>
+            <button id="settingsRefreshBtn" class="settings-action-btn primary" type="button">🔄 立即更新資料</button>
+          </div>
+          <button id="settingsExitPreviewBtn" class="settings-action-btn mobile-exit-preview-btn" type="button" style="width:100%;">🖥️ 返回桌機寬版介面</button>
         </div>
-      </div>
 
-      <!-- 營地與行程收藏清單列 -->
-      <div class="fav-bar" aria-label="營地與行程收藏清單">
-        <div class="fav-bar-head">
-          <span class="fav-bar-title">
-            <span>⭐ 營地與行程收藏</span>
-            <span class="param-hint" id="favCountHint">(0)</span>
-            <button id="defaultLocJumpBtn" class="fav-default-pill" type="button" title="點擊切換回預設地點"><span>🏠 預設：新竹縣尖石鄉新樂村一帶</span></button>
-          </span>
-          <div class="fav-bar-actions">
-            <button id="saveSpotBtn" class="param-paste-btn" type="button" title="僅收藏目前地點名稱與座標（點選載入時保留目前日期）">＋ 收藏地點</button>
-            <button id="saveTripBtn" class="param-paste-btn" type="button" title="收藏目前地點、座標與起始日期（點選載入時同步切換至該行程日期）">＋ 收藏行程(含日期)</button>
-            <button id="exportFavBtn" class="param-paste-btn" type="button" title="將收藏清單匯出為 JSON 備份檔">📤 匯出</button>
-            <button id="importFavBtn" class="param-paste-btn" type="button" title="從 JSON 備份檔匯入收藏清單並與現有清單合併">📥 匯入</button>
-            <input id="importFavFile" type="file" accept=".json,application/json" style="display:none;" />
+        <div class="settings-group-card">
+          <div class="settings-group-title">
+            <span>📦 分享與離線匯出工具</span>
+          </div>
+          <div class="settings-quick-row">
+            <button id="settingsShareBtn" class="settings-action-btn" type="button">🔗 分享連結</button>
+            <button id="settingsExportDefaultBtn" class="settings-action-btn" type="button">📄 另存預設 HTML</button>
+            <button id="settingsExportOfflineBtn" class="settings-action-btn" type="button">💾 匯出離線 HTML</button>
+            <button id="settingsExportCsvBtn" class="settings-action-btn" type="button">📥 匯出 CSV</button>
           </div>
         </div>
-        <div class="fav-list" id="favList"></div>
-      </div>
 
-      <div class="header-footer">
-        <div id="lastUpdatedText">最後更新時間：尚未完成</div>
-        <div id="moonInfoText">🌙 月相資訊計算中...</div>
-      </div>
-    </header>
-
-    <!-- 2. 三日摘要總覽卡片 -->
-    <section class="summary-grid" id="summaryGrid" aria-label="三日氣象摘要"></section>
-
-    <!-- 3. 互動式純 SVG 多維度趨勢圖表 -->
-    <section class="panel">
-      <div class="panel-header">
-        <div class="panel-title">📈 72 小時多維度氣象與觀星趨勢圖</div>
-        <div class="tab-group" id="chartTabs" role="tablist">
-          <button class="tab-btn active" data-chart="clouds" type="button">☁️ 高／中／低雲層</button>
-          <button class="tab-btn" data-chart="temp_fog" type="button">🌡️ 氣溫、露點與濕度</button>
-          <button class="tab-btn" data-chart="rain_star" type="button">✨ 降雨、風速與觀星指數</button>
-        </div>
-      </div>
-
-      <div class="chart-legend" id="chartLegend"></div>
-
-      <div class="chart-wrapper" id="chartWrapper">
-        <svg id="mainChartSvg" class="chart-svg" viewBox="0 0 1000 310" preserveAspectRatio="xMidYMid meet"></svg>
-        <div id="chartTooltip" class="chart-tooltip"></div>
-      </div>
-    </section>
-
-    <!-- 3B. 多模式差異比對面板（獨立於上方主圖表） -->
-    <section class="panel" id="multiModelPanel" aria-label="多模式雲層、降雨與風速差異比對">
-      <div class="mm-panel-header">
-        <div class="mm-title-wrap">
-          <div class="panel-title">🔀 多模式差異比對（雲層、降雨與風速）</div>
-          <span id="mmStatusBadge" class="pill status-info">載入中...</span>
-        </div>
-        <div class="mm-header-actions">
-          <div class="tab-group" id="mmViewTabs" role="tablist" aria-label="多模式比對視圖">
-            <button class="tab-btn active" data-mmtab="heatmap" type="button">☁️ 雲層熱力共識帶</button>
-            <button class="tab-btn" data-mmtab="rain_cum" type="button">🌧️ 降雨時段＋累積曲線</button>
-            <button class="tab-btn" data-mmtab="wind_cmp" type="button">💨 風速與陣風比對</button>
-            <button class="tab-btn" data-mmtab="spread" type="button">📊 模式分歧包絡圖</button>
+        <div class="settings-group-card">
+          <div class="settings-group-title">
+            <span>🌙 資料與月相狀態</span>
           </div>
-          <button id="mmToggleBtn" class="btn" type="button" title="展開或收合多模式比對面板" style="padding:6px 10px;font-size:0.78rem;">收合 ▲</button>
+          <div class="settings-meta-note">
+            <div id="settingsUpdatedText">最後更新時間：尚未完成</div>
+            <div id="settingsMoonText">🌙 月相資訊計算中...</div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div id="mmPanelBody">
-        <div class="mm-kpi-grid" id="mmKpiGrid"></div>
-
-        <div class="mm-subbar">
-          <div class="mm-subtabs" id="mmSubControls"></div>
-          <div class="mm-model-pills" id="mmModelPills" title="點擊切換顯示／隱藏單一模式（分歧包絡圖與累積圖適用）"></div>
+      <!-- 5. 演算法與觀星指標說明摺疊區（手機歸入 Tab 4 設定） -->
+      <details class="formula-box" id="formulaBox" data-app-panel="settings">
+        <summary>
+          <span>📐 觀星指數、風速／陣風分級與離線匯出說明（點擊展開）</span>
+          <span style="color: var(--text-muted); font-size: 0.85rem;">▼</span>
+        </summary>
+        <div class="formula-content">
+          <div>
+            <h4>✨ 觀星指數 (0–100 分 / 1–5 顆星)</h4>
+            <ul>
+              <li><strong>時段區分：</strong>依據當日日出／日落與暮光（日落後約 45 分至日出前約 45 分）自動判定夜間觀星時段；日間僅供觀雲透明度參考。</li>
+              <li><strong>分層加權雲量（主權重）：</strong><code>W_cloud = 低雲×0.55 + 中雲×0.30 + 高雲×0.15</code>。山區低雲與層積雲最直接遮蔽星光，高空薄卷雲影響較小。</li>
+              <li><strong>降雨與霧氣懲罰：</strong>實際降雨最高 -40 分；能見度 &lt; 5km、濕度 &gt; 90%、露點差 ΔT ≤ 1.5°C 及強風（&gt; 25 km/h）皆納入扣分。</li>
+              <li><strong>動態月相修正：</strong>依所選日期自動推算月齡與照度，新月無扣分、滿月最高約 -16 分。</li>
+            </ul>
+          </div>
+          <div>
+            <h4>💨 風速與陣風視覺分級（蒲福氏風級）</h4>
+            <ul>
+              <li><strong>24 小時雙層風量條：</strong>三日卡片共用 72 小時最大陣風刻度；每小時<strong>下半實心＝平均風速</strong>、<strong>上半斜紋＝陣風延伸</strong>，橘色虛線為 <code>36 km/h (10 m/s)</code> 強陣風參考線。</li>
+              <li><strong>0–3 級（&lt; 20 km/h，&lt; 5.5 m/s）：</strong>綠色微風，搭帳與觀星穩定。</li>
+              <li><strong>4 級（20–28 km/h，5.5–7.9 m/s）：</strong>天藍和風，天幕建議拉滿營繩。</li>
+              <li><strong>5 級（29–38 km/h，8.0–10.7 m/s）：</strong>琥珀清風，帳篷與天幕需加強營釘與防風線。</li>
+              <li><strong>6 級以上（≥ 39 km/h，≥ 10.8 m/s）：</strong>橘紅強風，陣風條啟動微光警示，山區搭天幕須高度留意安全。</li>
+            </ul>
+          </div>
+          <div>
+            <h4>🌧️ 降雨迷你條、霧況與離線快照</h4>
+            <ul>
+              <li><strong>24 小時雨條與大圖視窗：</strong>每根直條高度對應當小時降雨機率（虛線為 50%），頂端帶白亮邊代表預報有實際雨量（≥ 0.1 mm/h）；點擊卡片內的雨量條或風速條可開啟 24 小時互動大圖視窗。</li>
+              <li><strong>露點差與霧況：</strong>最小 ΔT ≤ 1.5°C 時帳篷外帳與光學鏡頭易結露反潮；濃霧條件為 WMO 45/48、能見度 &lt; 1.0 km，或 ΔT ≤ 1.0°C、濕度 ≥ 96% 且低雲 ≥ 75%。</li>
+              <li><strong>離線 HTML 匯出：</strong>將目前 72 小時資料完整內嵌於單一檔案，無任何外部相依，無網路山區可完整操作所有圖表與篩選功能。</li>
+            </ul>
+          </div>
         </div>
+      </details>
+    </div>
 
-        <div class="chart-legend" id="mmChartLegend"></div>
-
-        <div class="chart-wrapper" id="mmChartWrapper">
-          <svg id="mmChartSvg" class="mm-chart-svg" viewBox="0 0 1000 260" preserveAspectRatio="xMidYMid meet"></svg>
-          <div id="mmChartTooltip" class="chart-tooltip mm-tooltip"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. 完整 72 小時逐時預報資料表 -->
-    <section class="panel" id="hourlyTablePanel">
-      <div class="panel-header">
-        <div class="panel-title">🕒 逐時詳細預報表（72 小時）</div>
-        <div class="tab-group" id="tableFilters"></div>
-      </div>
-
-      <div class="table-container" id="forecastTableContainer">
-        <table>
-          <thead>
-            <tr>
-              <th>時間</th>
-              <th>天氣</th>
-              <th>氣溫 / 體感</th>
-              <th>低 / 中 / 高雲層 (%)</th>
-              <th>降雨 (機率 / mm)</th>
-              <th>風速 / 陣風視覺儀表</th>
-              <th>濕度 / 露點 (ΔT)</th>
-              <th>霧況 / 能見度</th>
-              <th>觀星指數</th>
-            </tr>
-          </thead>
-          <tbody id="forecastTableBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 5. 演算法與觀星指標說明摺疊區 -->
-    <details class="formula-box">
-      <summary>
-        <span>📐 觀星指數、風速／陣風分級與離線匯出說明（點擊展開）</span>
-        <span style="color: var(--text-muted); font-size: 0.85rem;">▼</span>
-      </summary>
-      <div class="formula-content">
-        <div>
-          <h4>✨ 觀星指數 (0–100 分 / 1–5 顆星)</h4>
-          <ul>
-            <li><strong>時段區分：</strong>依據當日日出／日落與暮光（日落後約 45 分至日出前約 45 分）自動判定夜間觀星時段；日間僅供觀雲透明度參考。</li>
-            <li><strong>分層加權雲量（主權重）：</strong><code>W_cloud = 低雲×0.55 + 中雲×0.30 + 高雲×0.15</code>。山區低雲與層積雲最直接遮蔽星光，高空薄卷雲影響較小。</li>
-            <li><strong>降雨與霧氣懲罰：</strong>實際降雨最高 -40 分；能見度 &lt; 5km、濕度 &gt; 90%、露點差 ΔT ≤ 1.5°C 及強風（&gt; 25 km/h）皆納入扣分。</li>
-            <li><strong>動態月相修正：</strong>依所選日期自動推算月齡與照度，新月無扣分、滿月最高約 -16 分。</li>
-          </ul>
-        </div>
-        <div>
-          <h4>💨 風速與陣風視覺分級（蒲福氏風級）</h4>
-          <ul>
-            <li><strong>24 小時雙層風量條：</strong>三日卡片共用 72 小時最大陣風刻度；每小時<strong>下半實心＝平均風速</strong>、<strong>上半斜紋＝陣風延伸</strong>，橘色虛線為 <code>36 km/h (10 m/s)</code> 強陣風參考線。</li>
-            <li><strong>0–3 級（&lt; 20 km/h，&lt; 5.5 m/s）：</strong>綠色微風，搭帳與觀星穩定。</li>
-            <li><strong>4 級（20–28 km/h，5.5–7.9 m/s）：</strong>天藍和風，天幕建議拉滿營繩。</li>
-            <li><strong>5 級（29–38 km/h，8.0–10.7 m/s）：</strong>琥珀清風，帳篷與天幕需加強營釘與防風線。</li>
-            <li><strong>6 級以上（≥ 39 km/h，≥ 10.8 m/s）：</strong>橘紅強風，陣風條啟動微光警示，山區搭天幕須高度留意安全。</li>
-          </ul>
-        </div>
-        <div>
-          <h4>🌧️ 降雨迷你條、霧況與離線快照</h4>
-          <ul>
-            <li><strong>24 小時雨條與大圖視窗：</strong>每根直條高度對應當小時降雨機率（虛線為 50%），頂端帶白亮邊代表預報有實際雨量（≥ 0.1 mm/h）；點擊卡片內的雨量條或風速條可開啟 24 小時互動大圖視窗。</li>
-            <li><strong>露點差與霧況：</strong>最小 ΔT ≤ 1.5°C 時帳篷外帳與光學鏡頭易結露反潮；濃霧條件為 WMO 45/48、能見度 &lt; 1.0 km，或 ΔT ≤ 1.0°C、濕度 ≥ 96% 且低雲 ≥ 75%。</li>
-            <li><strong>離線 HTML 匯出：</strong>將目前 72 小時資料完整內嵌於單一檔案，無任何外部相依，無網路山區可完整操作所有圖表與篩選功能。</li>
-          </ul>
-        </div>
-      </div>
-    </details>
+    <!-- 行動端固定底部 4 分頁導覽列 -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="主要功能導覽">
+      <button class="bottom-nav-btn" type="button" data-nav-tab="overview" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3l1.9 4.5L18.5 9l-4.6 1.5L12 15l-1.9-4.5L5.5 9l4.6-1.5L12 3z" />
+          <path d="M5 19h14" />
+        </svg>
+        <span>總覽</span>
+      </button>
+      <button class="bottom-nav-btn" type="button" data-nav-tab="charts">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 17l5-6 4 3 6-8 3 3" />
+          <path d="M3 20h18" />
+        </svg>
+        <span>圖表</span>
+      </button>
+      <button class="bottom-nav-btn" type="button" data-nav-tab="hourly">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+        <span>逐時</span>
+      </button>
+      <button class="bottom-nav-btn" type="button" data-nav-tab="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+          <circle cx="9" cy="7" r="2" fill="var(--bg-surface)" />
+          <circle cx="15" cy="12" r="2" fill="var(--bg-surface)" />
+          <circle cx="10" cy="17" r="2" fill="var(--bg-surface)" />
+        </svg>
+        <span>設定</span>
+      </button>
+    </nav>
   </div>
 
-  <!-- 24 小時詳細大圖彈出視窗 -->
-  <div id="chartModalOverlay" class="chart-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+  <!-- 原生 <dialog> 地點、日期與營地收藏 Bottom Sheet -->
+  <dialog id="locationSheet" class="app-sheet location-sheet" closedby="any" aria-labelledby="locationSheetTitle">
+    <div class="sheet-handle-bar" aria-hidden="true"><span class="sheet-handle"></span></div>
     <div class="chart-modal-dialog">
       <div class="chart-modal-header">
         <div>
-          <h2 id="modalTitle" class="chart-modal-title">📊 24 小時詳細預報大圖</h2>
+          <h1 id="locationSheetTitle" class="chart-modal-title">📍 切換觀測地點、日期與收藏</h1>
+          <div class="chart-modal-sub">支援座標貼上自動拆分、GPS 定位、最近週末與營地收藏</div>
+        </div>
+        <button id="locationSheetCloseBtn" class="modal-close-btn" type="button" aria-label="關閉地點設定視窗" title="關閉 (Esc)">✕</button>
+      </div>
+      <div id="locationSheetBody" class="sheet-body-inner"></div>
+    </div>
+  </dialog>
+
+  <!-- 原生 <dialog> 24 小時詳細大圖 Bottom Sheet / 彈出視窗 -->
+  <dialog id="chartModalOverlay" class="app-sheet chart-detail-sheet" closedby="any" aria-labelledby="modalTitle">
+    <div class="sheet-handle-bar" aria-hidden="true"><span class="sheet-handle"></span></div>
+    <div class="chart-modal-dialog">
+      <div class="chart-modal-header">
+        <div>
+          <h1 id="modalTitle" class="chart-modal-title">📊 24 小時詳細預報大圖</h1>
           <div id="modalSubtitle" class="chart-modal-sub"></div>
         </div>
         <button id="modalCloseBtn" class="modal-close-btn" type="button" aria-label="關閉大圖視窗" title="關閉 (Esc)">✕</button>
       </div>
 
       <div class="chart-modal-toolbar">
-        <div class="tab-group" id="modalTypeTabs" role="tablist" aria-label="圖表類型切換">
-          <button class="tab-btn active" data-mtype="rain" type="button">🌧️ 24hr 降雨機率與時雨量</button>
-          <button class="tab-btn" data-mtype="wind" type="button">💨 24hr 風速、陣風與風向</button>
+        <div class="tab-group h-scroll-fade" id="modalTypeTabs" role="tablist" aria-label="圖表類型切換">
+          <button class="tab-btn active" data-mtype="rain" type="button" aria-selected="true">🌧️ 24hr 降雨機率與時雨量</button>
+          <button class="tab-btn" data-mtype="wind" type="button" aria-selected="false">💨 24hr 風速、陣風與風向</button>
         </div>
-        <div class="tab-group" id="modalDayTabs" role="tablist" aria-label="日期切換"></div>
+        <div class="tab-group h-scroll-fade" id="modalDayTabs" role="tablist" aria-label="日期切換"></div>
       </div>
 
       <div class="modal-kpi-grid" id="modalKpiGrid"></div>
@@ -2222,14 +3816,16 @@
       <div class="modal-chart-box">
         <div class="chart-legend" id="modalChartLegend"></div>
         <div class="chart-wrapper" id="modalChartWrapper">
-          <svg id="modalChartSvg" class="modal-chart-svg" viewBox="0 0 880 340" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="chart-scroll-area">
+            <svg id="modalChartSvg" class="modal-chart-svg" viewBox="0 0 880 340" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
           <div id="modalChartTooltip" class="chart-tooltip"></div>
         </div>
       </div>
 
       <div class="modal-period-grid" id="modalPeriodGrid"></div>
     </div>
-  </div>
+  </dialog>
 
   <!-- 輕量級狀態通知 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -2297,6 +3893,14 @@
         spreadMetric: "low",       // low | weighted | total | precip | windSpeed | windGust
         hiddenModels: {},          // { modelKey: true }
         reqId: 0
+      },
+      mobile: {
+        activeTab: "overview",     // overview | charts | hourly | settings
+        chartSub: "trend",         // trend | multimodel
+        hourlyView: "cards",       // cards | table
+        hourlyExpanded: false,
+        dayStackAll: false,
+        viewMode: "auto"           // auto | mobile
       }
     };
 
@@ -2744,6 +4348,8 @@
 
       const items = STATE.favorites || [];
       if (countEl) countEl.textContent = `(${items.length})`;
+      const mobileFavCnt = document.getElementById("settingsFavCount");
+      if (mobileFavCnt) mobileFavCnt.textContent = `${items.length} 筆收藏`;
 
       if (!items.length) {
         listEl.innerHTML = `<span class="fav-empty">尚未收藏任何營地或行程，點右上「＋ 收藏地點」或「＋ 收藏行程」即可快速建立清單</span>`;
@@ -3395,6 +5001,10 @@
           subEl.textContent = `${CONFIG.locationName}｜${STATE.modal.day} (00:00–23:00)｜海拔 ${STATE.elevation} m｜模式：${getModelDisplayName(STATE.activeModel)}`;
         }
       }
+
+      if (typeof syncMobileMetaUI === "function") {
+        syncMobileMetaUI();
+      }
     }
 
     // 即時將「地點名稱」輸入框同步至網頁主抬頭、分頁標題與地點標籤
@@ -3457,12 +5067,20 @@
       const applyBtn = document.getElementById("applyParamsBtn");
       const icon = document.getElementById("refreshIcon");
       const badge = document.getElementById("statusBadge");
+      const mobileRefreshBtn = document.getElementById("mobileRefreshBtn");
+      const mobileRefreshIcon = document.getElementById("mobileRefreshIcon");
+      const settingsRefreshBtn = document.getElementById("settingsRefreshBtn");
+      const mobileDot = document.getElementById("mobileStatusDot");
 
       updateHeaderMeta();
 
       btn.disabled = true;
       applyBtn.disabled = true;
       icon.classList.add("spin");
+      if (mobileRefreshBtn) mobileRefreshBtn.disabled = true;
+      if (settingsRefreshBtn) settingsRefreshBtn.disabled = true;
+      if (mobileRefreshIcon) mobileRefreshIcon.classList.add("spin");
+      if (mobileDot) mobileDot.className = "mobile-status-dot";
       badge.className = "pill status-info";
       badge.textContent = "⏳ 正在向 Open-Meteo 抓取最新預報...";
 
@@ -3516,6 +5134,7 @@
         processApiData(data);
         badge.className = "pill status-live";
         badge.textContent = `🟢 即時連線 (${getModelDisplayName(model)})`;
+        if (mobileDot) mobileDot.className = "mobile-status-dot is-live";
         showToast("✅ 已成功更新 Open-Meteo 最新預報資料！");
       } catch (err) {
         console.warn("API 連線失敗或日期超出預報範圍，切換至內建參考資料：", err);
@@ -3526,6 +5145,7 @@
         processApiData(fallback);
         badge.className = "pill status-offline";
         badge.textContent = "🟠 內建參考基準資料（離線／超出預報範圍）";
+        if (mobileDot) mobileDot.className = "mobile-status-dot is-offline";
         const reasonText = err && err.message && err.message.includes("out of allowed range")
           ? "日期超出 Open-Meteo 預報天數範圍，已載入離線參考資料"
           : "無法連線至 API，已載入 72 小時內建基準資料";
@@ -3533,11 +5153,16 @@
       } finally {
         clearTimeout(timeoutId);
         STATE.lastUpdated = formatNow();
-        document.getElementById("lastUpdatedText").textContent =
-          `最後更新時間：${STATE.lastUpdated}（時區：${STATE.resolvedTz}）`;
+        const updatedLine = `最後更新時間：${STATE.lastUpdated}（時區：${STATE.resolvedTz}）`;
+        document.getElementById("lastUpdatedText").textContent = updatedLine;
+        const sUpd = document.getElementById("settingsUpdatedText");
+        if (sUpd) sUpd.textContent = updatedLine;
         btn.disabled = false;
         applyBtn.disabled = false;
         icon.classList.remove("spin");
+        if (mobileRefreshBtn) mobileRefreshBtn.disabled = false;
+        if (settingsRefreshBtn) settingsRefreshBtn.disabled = false;
+        if (mobileRefreshIcon) mobileRefreshIcon.classList.remove("spin");
         renderAll();
       }
     }
@@ -3828,23 +5453,25 @@
       STATE.modal.type = type === "wind" ? "wind" : "rain";
       STATE.modal.day = dates.includes(day) ? day : dates[0];
 
-      const overlay = document.getElementById("chartModalOverlay");
-      overlay.classList.add("open");
-      overlay.setAttribute("aria-hidden", "false");
-      document.body.classList.add("modal-open");
+      const dialog = document.getElementById("chartModalOverlay");
+      if (dialog && typeof dialog.showModal === "function" && !dialog.open) {
+        dialog.showModal();
+      }
 
       renderChartModal();
     }
 
     function closeChartModal() {
-      if (!STATE.modal.isOpen) return;
+      const dialog = document.getElementById("chartModalOverlay");
       STATE.modal.isOpen = false;
-      const overlay = document.getElementById("chartModalOverlay");
-      overlay.classList.remove("open");
-      overlay.setAttribute("aria-hidden", "true");
-      document.body.classList.remove("modal-open");
+      if (dialog && dialog.open) {
+        dialog.close();
+      }
       const tip = document.getElementById("modalChartTooltip");
-      if (tip) tip.classList.remove("visible");
+      if (tip) {
+        tip.classList.remove("visible");
+        tip.innerHTML = "";
+      }
     }
 
     function renderChartModal() {
@@ -3867,23 +5494,29 @@
 
       // 同步類型與日期切換按鈕
       document.querySelectorAll("#modalTypeTabs .tab-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.mtype === type);
+        const isAct = btn.dataset.mtype === type;
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-selected", String(isAct));
       });
 
       const dayTabsEl = document.getElementById("modalDayTabs");
       dayTabsEl.innerHTML = dates.map(d =>
-        `<button class="tab-btn ${d === dayStr ? "active" : ""}" data-mday="${d}" type="button">${formatDayLabel(d)}</button>`
+        `<button class="tab-btn ${d === dayStr ? "active" : ""}" data-mday="${d}" type="button" aria-selected="${d === dayStr}">${formatDayLabel(d)}</button>`
       ).join("");
       dayTabsEl.querySelectorAll(".tab-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           STATE.modal.day = btn.dataset.mday;
+          btn.scrollIntoView({ block: "nearest", inline: "nearest" });
           renderChartModal();
         });
       });
 
-      // 隱藏舊 Tooltip
+      // 重設舊 Tooltip（手機端改顯示固定提示文案）
       const tip = document.getElementById("modalChartTooltip");
-      if (tip) tip.classList.remove("visible");
+      if (tip) {
+        tip.classList.remove("visible");
+        tip.innerHTML = "";
+      }
 
       if (type === "rain") {
         renderModalRainContent(dayList);
@@ -4325,22 +5958,29 @@
           `;
         }
 
-        const wrapRect = wrapper.getBoundingClientRect();
-        let leftPx = clientX - wrapRect.left + 16;
-        if (leftPx + 255 > wrapRect.width) leftPx = clientX - wrapRect.left - 260;
-        tooltip.style.left = `${Math.max(8, leftPx)}px`;
-        tooltip.style.top = "12px";
+        if (!isMobileAppMode()) {
+          const wrapRect = wrapper.getBoundingClientRect();
+          let leftPx = clientX - wrapRect.left + 16;
+          if (leftPx + 255 > wrapRect.width) leftPx = clientX - wrapRect.left - 260;
+          tooltip.style.left = `${Math.max(8, leftPx)}px`;
+          tooltip.style.top = "12px";
+        }
         tooltip.classList.add("visible");
       };
 
       const handleLeave = () => {
+        if (isMobileAppMode()) return;
         crosshair.setAttribute("opacity", "0");
         hoverCol.setAttribute("opacity", "0");
         tooltip.classList.remove("visible");
       };
 
       overlay.addEventListener("mousemove", e => handleMove(e.clientX));
+      overlay.addEventListener("click", e => handleMove(e.clientX));
       overlay.addEventListener("mouseleave", handleLeave);
+      overlay.addEventListener("touchstart", e => {
+        if (e.touches[0]) handleMove(e.touches[0].clientX);
+      }, { passive: true });
       overlay.addEventListener("touchmove", e => {
         if (e.touches[0]) handleMove(e.touches[0].clientX);
       }, { passive: true });
@@ -4706,7 +6346,9 @@
 
       // 更新主分頁狀態
       document.querySelectorAll("#mmViewTabs .tab-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.mmtab === mm.activeTab);
+        const isAct = btn.dataset.mmtab === mm.activeTab;
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-selected", String(isAct));
       });
 
       // 子指標切換鈕
@@ -5554,22 +7196,29 @@
           ${footerHtml}
         `;
 
-        const wrapRect = wrapper.getBoundingClientRect();
-        let leftPx = clientX - wrapRect.left + 16;
-        if (leftPx + 295 > wrapRect.width) leftPx = clientX - wrapRect.left - 300;
-        tooltip.style.left = `${Math.max(8, leftPx)}px`;
-        tooltip.style.top = "12px";
+        if (!isMobileAppMode()) {
+          const wrapRect = wrapper.getBoundingClientRect();
+          let leftPx = clientX - wrapRect.left + 16;
+          if (leftPx + 295 > wrapRect.width) leftPx = clientX - wrapRect.left - 300;
+          tooltip.style.left = `${Math.max(8, leftPx)}px`;
+          tooltip.style.top = "12px";
+        }
         tooltip.classList.add("visible");
       };
 
       const handleLeave = () => {
+        if (isMobileAppMode()) return;
         if (hoverBand) hoverBand.setAttribute("opacity", "0");
         if (crosshair) crosshair.setAttribute("opacity", "0");
         tooltip.classList.remove("visible");
       };
 
       overlay.addEventListener("mousemove", e => handleMove(e.clientX));
+      overlay.addEventListener("click", e => handleMove(e.clientX));
       overlay.addEventListener("mouseleave", handleLeave);
+      overlay.addEventListener("touchstart", e => {
+        if (e.touches[0]) handleMove(e.touches[0].clientX);
+      }, { passive: true });
       overlay.addEventListener("touchmove", e => {
         if (e.touches[0]) handleMove(e.touches[0].clientX);
       }, { passive: true });
@@ -5819,21 +7468,28 @@
           <div class="tooltip-row"><span>觀星指數：</span><strong style="color:${d.star.color}">${d.star.score}分 (${d.star.label})</strong></div>
         `;
 
-        const wrapRect = wrapper.getBoundingClientRect();
-        let leftPx = clientX - wrapRect.left + 16;
-        if (leftPx + 260 > wrapRect.width) leftPx = clientX - wrapRect.left - 265;
-        tooltip.style.left = `${Math.max(8, leftPx)}px`;
-        tooltip.style.top = "14px";
+        if (!isMobileAppMode()) {
+          const wrapRect = wrapper.getBoundingClientRect();
+          let leftPx = clientX - wrapRect.left + 16;
+          if (leftPx + 260 > wrapRect.width) leftPx = clientX - wrapRect.left - 265;
+          tooltip.style.left = `${Math.max(8, leftPx)}px`;
+          tooltip.style.top = "14px";
+        }
         tooltip.classList.add("visible");
       };
 
       const handleLeave = () => {
+        if (isMobileAppMode()) return;
         crosshair.setAttribute("opacity", "0");
         tooltip.classList.remove("visible");
       };
 
       overlay.addEventListener("mousemove", e => handleMove(e.clientX));
+      overlay.addEventListener("click", e => handleMove(e.clientX));
       overlay.addEventListener("mouseleave", handleLeave);
+      overlay.addEventListener("touchstart", e => {
+        if (e.touches[0]) handleMove(e.touches[0].clientX);
+      }, { passive: true });
       overlay.addEventListener("touchmove", e => {
         if (e.touches[0]) handleMove(e.touches[0].clientX);
       }, { passive: true });
@@ -5843,9 +7499,63 @@
     /* ==========================================================================
        UI 渲染：3. 完整 72 小時逐時資料表（風速／陣風獨立視覺儀表）
        ========================================================================== */
+    function getResolvedNowInfo() {
+      const tz = STATE.resolvedTz || undefined;
+      try {
+        const now = new Date();
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: tz,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          hour12: false
+        }).formatToParts(now);
+        const get = (type) => parts.find(p => p.type === type)?.value || "";
+        const y = get("year");
+        const m = get("month");
+        const d = get("day");
+        let hr = parseInt(get("hour"), 10);
+        if (hr === 24) hr = 0;
+        if (y && m && d && !Number.isNaN(hr)) {
+          return { ymd: `${y}-${m}-${d}`, hour: hr };
+        }
+      } catch (e) {
+        // Fallback to local clock
+      }
+      const local = new Date();
+      return { ymd: formatYMD(local), hour: local.getHours() };
+    }
+
     function renderTable() {
       const tbody = document.getElementById("forecastTableBody");
+      const resolvedNow = getResolvedNowInfo();
+      const localDate = new Date();
+      const localNow = { ymd: formatYMD(localDate), hour: localDate.getHours() };
+
+      let nowCutoff = null;
+      if (CONFIG.startDate === resolvedNow.ymd) {
+        nowCutoff = resolvedNow;
+      } else if (CONFIG.startDate === localNow.ymd) {
+        nowCutoff = localNow;
+      }
+
+      const nowBadge = document.getElementById("hourlyNowBadge");
+      if (nowBadge) {
+        if (nowCutoff) {
+          nowBadge.textContent = `自 ${String(nowCutoff.hour).padStart(2, "0")}:00 起`;
+          nowBadge.style.display = "inline-flex";
+        } else {
+          nowBadge.textContent = "";
+          nowBadge.style.display = "none";
+        }
+      }
+
       const filtered = STATE.records.filter(r => {
+        if (nowCutoff) {
+          if (r.dateStr < nowCutoff.ymd) return false;
+          if (r.dateStr === nowCutoff.ymd && r.hour < nowCutoff.hour) return false;
+        }
         if (STATE.activeFilter === "all") return true;
         if (STATE.activeFilter === "night") return r.isNight;
         return r.dateStr === STATE.activeFilter;
@@ -5960,23 +7670,34 @@
           </tr>
         `;
       }).join("");
+
+      if (typeof renderHourlyCards === "function") {
+        renderHourlyCards(filtered, scaleMaxWind);
+      }
     }
 
     function updateFilterButtons() {
       document.querySelectorAll("#tableFilters .tab-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.filter === STATE.activeFilter);
+        const isAct = btn.dataset.filter === STATE.activeFilter;
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-selected", String(isAct));
       });
     }
 
     function updateChartTabButtons() {
       document.querySelectorAll("#chartTabs .tab-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.chart === STATE.activeChart);
+        const isAct = btn.dataset.chart === STATE.activeChart;
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-selected", String(isAct));
       });
     }
 
     function renderAll() {
       renderTableFilterButtons();
       renderSummaryCards();
+      if (typeof renderMobileHeroCard === "function") renderMobileHeroCard();
+      if (typeof renderMobileDayPills === "function") renderMobileDayPills();
+      if (typeof syncMobileMetaUI === "function") syncMobileMetaUI();
       renderChart();
       renderTable();
       if (STATE.modal.isOpen) renderChartModal();
@@ -6080,9 +7801,29 @@
       // 2. 複製乾淨的 DOM 並清空動態內容（不含靜態離線快照，確保開啟時即時抓取最新預報）
       const clone = document.documentElement.cloneNode(true);
       clone.setAttribute("data-theme", currentTheme);
+      clone.removeAttribute("data-view-mode");
+
+      // 還原動態掛載節點回標準桌機插槽，確保匯出檔於任何裝置皆正常初始化
+      const cloneLocMount = clone.querySelector("#locationParamsMount");
+      const cloneDesktopLoc = clone.querySelector("#desktopLocationMount");
+      if (cloneLocMount && cloneDesktopLoc && cloneLocMount.parentElement !== cloneDesktopLoc) {
+        cloneDesktopLoc.appendChild(cloneLocMount);
+      }
+      const cloneModelSel = clone.querySelector("#modelSelect");
+      const cloneDesktopModel = clone.querySelector("#desktopModelMount");
+      if (cloneModelSel && cloneDesktopModel && cloneModelSel.parentElement !== cloneDesktopModel) {
+        cloneDesktopModel.appendChild(cloneModelSel);
+      }
+      const cloneShell = clone.querySelector("#appShell");
+      if (cloneShell) {
+        cloneShell.setAttribute("data-active-tab", "overview");
+        cloneShell.setAttribute("data-mobile-chart", "trend");
+        cloneShell.setAttribute("data-hourly-view", "cards");
+      }
 
       const clearIds = [
-        "summaryGrid", "forecastTableBody", "mainChartSvg", "chartLegend", "chartTooltip", "tableFilters",
+        "summaryGrid", "forecastTableBody", "hourlyCardList", "mobileHeroCard", "mobileDayPillsTrack",
+        "mainChartSvg", "chartLegend", "chartTooltip", "tableFilters",
         "modalDayTabs", "modalKpiGrid", "modalChartLegend", "modalChartSvg", "modalChartTooltip", "modalPeriodGrid",
         "mmKpiGrid", "mmSubControls", "mmModelPills", "mmChartLegend", "mmChartSvg", "mmChartTooltip",
         "favList"
@@ -6092,13 +7833,12 @@
         if (el) el.innerHTML = "";
       });
 
-      const modalOverlay = clone.querySelector("#chartModalOverlay");
-      if (modalOverlay) {
-        modalOverlay.classList.remove("open");
-        modalOverlay.setAttribute("aria-hidden", "true");
+      clone.querySelectorAll("dialog").forEach(dlg => dlg.removeAttribute("open"));
+      const cloneNowBadge = clone.querySelector("#hourlyNowBadge");
+      if (cloneNowBadge) {
+        cloneNowBadge.textContent = "";
+        cloneNowBadge.style.display = "none";
       }
-      const cloneBody = clone.querySelector("body");
-      if (cloneBody) cloneBody.classList.remove("modal-open");
 
       const toastEl = clone.querySelector("#toast");
       if (toastEl) {
@@ -6116,18 +7856,26 @@
       };
       setText("title", `${loc.locationName} 72 小時氣象與觀星預測`);
       setText("#headerTitleText", `🏔️ ${loc.locationName} 氣象與觀星逐時預報`);
+      setText("#mobileLocName", loc.locationName);
+      setText("#mobileLocMeta", "📅 72hr 載入中 · ⛰️ -- m");
+      setText("#settingsLocTitle", loc.locationName);
+      setText("#settingsLocSub", `${latDisp}, ${lonDisp} · 72hr`);
       setText("#locPill", `📍 ${loc.locationName}`);
       setText("#coordPill", `🌐 ${latDisp}, ${lonDisp}`);
       setText("#elevationPill", "⛰️ 海拔 -- m");
       setText("#dateRangePill", "📅 72 小時即時預報");
       setText("#lastUpdatedText", "最後更新時間：尚未完成");
+      setText("#settingsUpdatedText", "最後更新時間：尚未完成");
       setText("#moonInfoText", "🌙 月相資訊計算中...");
+      setText("#settingsMoonText", "🌙 月相資訊計算中...");
 
       const statusBadge = clone.querySelector("#statusBadge");
       if (statusBadge) {
         statusBadge.className = "pill status-info";
         statusBadge.textContent = "連線中...";
       }
+      const mobileDot = clone.querySelector("#mobileStatusDot");
+      if (mobileDot) mobileDot.className = "mobile-status-dot";
       const mmBadge = clone.querySelector("#mmStatusBadge");
       if (mmBadge) {
         mmBadge.className = "pill status-info";
@@ -6156,10 +7904,10 @@
         cloneLookupBtn.removeAttribute("disabled");
         cloneLookupBtn.textContent = "🔍 反查地名";
       }
-      const cloneRefreshBtn = clone.querySelector("#refreshBtn");
-      if (cloneRefreshBtn) cloneRefreshBtn.removeAttribute("disabled");
-      const cloneApplyBtn = clone.querySelector("#applyParamsBtn");
-      if (cloneApplyBtn) cloneApplyBtn.removeAttribute("disabled");
+      ["#refreshBtn", "#mobileRefreshBtn", "#settingsRefreshBtn", "#applyParamsBtn"].forEach(sel => {
+        const el = clone.querySelector(sel);
+        if (el) el.removeAttribute("disabled");
+      });
 
       const modelSel = clone.querySelector("#modelSelect");
       if (modelSel) {
@@ -6234,9 +7982,29 @@
 
       const clone = document.documentElement.cloneNode(true);
       clone.setAttribute("data-theme", currentTheme);
+      clone.removeAttribute("data-view-mode");
+
+      // 還原動態掛載節點回標準桌機插槽
+      const cloneLocMount = clone.querySelector("#locationParamsMount");
+      const cloneDesktopLoc = clone.querySelector("#desktopLocationMount");
+      if (cloneLocMount && cloneDesktopLoc && cloneLocMount.parentElement !== cloneDesktopLoc) {
+        cloneDesktopLoc.appendChild(cloneLocMount);
+      }
+      const cloneModelSel = clone.querySelector("#modelSelect");
+      const cloneDesktopModel = clone.querySelector("#desktopModelMount");
+      if (cloneModelSel && cloneDesktopModel && cloneModelSel.parentElement !== cloneDesktopModel) {
+        cloneDesktopModel.appendChild(cloneModelSel);
+      }
+      const cloneShell = clone.querySelector("#appShell");
+      if (cloneShell) {
+        cloneShell.setAttribute("data-active-tab", "overview");
+        cloneShell.setAttribute("data-mobile-chart", "trend");
+        cloneShell.setAttribute("data-hourly-view", "cards");
+      }
 
       const clearIds = [
-        "summaryGrid", "forecastTableBody", "mainChartSvg", "chartLegend", "chartTooltip", "tableFilters",
+        "summaryGrid", "forecastTableBody", "hourlyCardList", "mobileHeroCard", "mobileDayPillsTrack",
+        "mainChartSvg", "chartLegend", "chartTooltip", "tableFilters",
         "modalDayTabs", "modalKpiGrid", "modalChartLegend", "modalChartSvg", "modalChartTooltip", "modalPeriodGrid",
         "mmKpiGrid", "mmSubControls", "mmModelPills", "mmChartLegend", "mmChartSvg", "mmChartTooltip",
         "favList"
@@ -6246,13 +8014,12 @@
         if (el) el.innerHTML = "";
       });
 
-      const modalOverlay = clone.querySelector("#chartModalOverlay");
-      if (modalOverlay) {
-        modalOverlay.classList.remove("open");
-        modalOverlay.setAttribute("aria-hidden", "true");
+      clone.querySelectorAll("dialog").forEach(dlg => dlg.removeAttribute("open"));
+      const cloneNowBadge = clone.querySelector("#hourlyNowBadge");
+      if (cloneNowBadge) {
+        cloneNowBadge.textContent = "";
+        cloneNowBadge.style.display = "none";
       }
-      const cloneBody = clone.querySelector("body");
-      if (cloneBody) cloneBody.classList.remove("modal-open");
 
       const toastEl = clone.querySelector("#toast");
       if (toastEl) {
@@ -6695,6 +8462,9 @@
       syncUrlParams();
       renderFavorites();
       updateDefaultLocUI();
+      if (typeof closeLocationSheet === "function") {
+        closeLocationSheet();
+      }
       fetchWeatherData(STATE.activeModel);
       fetchMultiModelData();
 
@@ -6802,8 +8572,14 @@
 
     function setTheme(theme) {
       document.documentElement.setAttribute("data-theme", theme);
-      document.getElementById("themeToggleBtn").textContent =
-        theme === "dark" ? "☀️ 淺色模式" : "🌙 深色模式";
+      const label = theme === "dark" ? "☀️ 淺色模式" : "🌙 深色模式";
+      document.getElementById("themeToggleBtn").textContent = label;
+      const mThemeBtn = document.getElementById("mobileThemeBtn");
+      if (mThemeBtn) mThemeBtn.innerHTML = `<span aria-hidden="true">${theme === "dark" ? "☀️" : "🌙"}</span>`;
+      const sThemeBtn = document.getElementById("settingsThemeBtn");
+      if (sThemeBtn) sThemeBtn.textContent = label;
+      const metaTheme = document.getElementById("themeColorMeta");
+      if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#090e1a" : "#f1f5f9");
     }
 
     /* ==========================================================================
@@ -6918,26 +8694,32 @@
       btn.addEventListener("click", () => {
         STATE.activeChart = btn.dataset.chart;
         updateChartTabButtons();
+        btn.scrollIntoView({ block: "nearest", inline: "nearest" });
         renderChart();
       });
     });
 
-    // 24 小時大圖視窗事件監聽
+    // 24 小時大圖原生 <dialog> 事件監聽（Esc 與返回手勢由原生 dialog 處理）
+    const chartDialogEl = document.getElementById("chartModalOverlay");
     document.getElementById("modalCloseBtn").addEventListener("click", closeChartModal);
-    document.getElementById("chartModalOverlay").addEventListener("click", (e) => {
-      if (e.target.id === "chartModalOverlay") closeChartModal();
+    chartDialogEl.addEventListener("close", () => {
+      STATE.modal.isOpen = false;
+      const tip = document.getElementById("modalChartTooltip");
+      if (tip) {
+        tip.classList.remove("visible");
+        tip.innerHTML = "";
+      }
     });
     document.querySelectorAll("#modalTypeTabs .tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         STATE.modal.type = btn.dataset.mtype;
+        btn.scrollIntoView({ block: "nearest", inline: "nearest" });
         renderChartModal();
       });
     });
     document.addEventListener("keydown", (e) => {
       if (!STATE.modal.isOpen) return;
-      if (e.key === "Escape") {
-        closeChartModal();
-      } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         const dates = getThreeDates(CONFIG.startDate);
         const curIdx = dates.indexOf(STATE.modal.day);
         if (curIdx !== -1) {
@@ -6954,6 +8736,7 @@
     document.querySelectorAll("#mmViewTabs .tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         STATE.multiModel.activeTab = btn.dataset.mmtab;
+        btn.scrollIntoView({ block: "nearest", inline: "nearest" });
         renderMultiModelPanel();
       });
     });
@@ -6963,7 +8746,529 @@
       renderMultiModelPanel();
     });
 
+    /* ==========================================================================
+       手機 APP 版面控制模組（4 分頁、Bottom Sheet、Hero 卡、逐時卡片、桌機預覽）
+       ========================================================================== */
+    let summaryCardObserver = null;
+
+    function isMobileAppMode() {
+      return document.documentElement.getAttribute("data-view-mode") === "mobile" || window.innerWidth <= 820;
+    }
+
+    function syncMobileMetaUI() {
+      const startShort = CONFIG.startDate ? CONFIG.startDate.slice(5).replace("-", "/") : "--/--";
+      const endShort = CONFIG.endDate ? CONFIG.endDate.slice(5).replace("-", "/") : "--/--";
+      const latDisp = `${Math.abs(CONFIG.lat).toFixed(4)}°${CONFIG.lat >= 0 ? "N" : "S"}`;
+      const lonDisp = `${Math.abs(CONFIG.lon).toFixed(4)}°${CONFIG.lon >= 0 ? "E" : "W"}`;
+
+      const locNameEl = document.getElementById("mobileLocName");
+      const locMetaEl = document.getElementById("mobileLocMeta");
+      if (locNameEl) locNameEl.textContent = CONFIG.locationName;
+      if (locMetaEl) locMetaEl.textContent = `📅 ${startShort}–${endShort} · ⛰️ ${STATE.elevation}m`;
+
+      const sTitle = document.getElementById("settingsLocTitle");
+      const sSub = document.getElementById("settingsLocSub");
+      if (sTitle) sTitle.textContent = CONFIG.locationName;
+      if (sSub) {
+        const lockTag = STATE.dateLocked ? "🔒已鎖定日期" : "🔓今日動態";
+        sSub.textContent = `${latDisp}, ${lonDisp} · ${startShort}–${endShort} · ${lockTag}`;
+      }
+
+      const moonSrc = document.getElementById("moonInfoText");
+      const sMoon = document.getElementById("settingsMoonText");
+      if (moonSrc && sMoon) sMoon.textContent = moonSrc.textContent;
+    }
+
+    function syncResponsiveMounts() {
+      const mobile = isMobileAppMode();
+      const locMount = document.getElementById("locationParamsMount");
+      const desktopLocHost = document.getElementById("desktopLocationMount");
+      const sheetLocHost = document.getElementById("locationSheetBody");
+
+      if (locMount && desktopLocHost && sheetLocHost) {
+        const targetHost = mobile ? sheetLocHost : desktopLocHost;
+        if (locMount.parentElement !== targetHost) {
+          targetHost.appendChild(locMount);
+        }
+      }
+
+      const modelSel = document.getElementById("modelSelect");
+      const desktopModelHost = document.getElementById("desktopModelMount");
+      const mobileModelHost = document.getElementById("mobileModelMount");
+      if (modelSel && desktopModelHost && mobileModelHost) {
+        const targetModelHost = mobile ? mobileModelHost : desktopModelHost;
+        if (modelSel.parentElement !== targetModelHost) {
+          targetModelHost.appendChild(modelSel);
+        }
+      }
+
+      if (!mobile) {
+        closeLocationSheet();
+      }
+    }
+
+    function openLocationSheet() {
+      syncResponsiveMounts();
+      const sheet = document.getElementById("locationSheet");
+      if (sheet && typeof sheet.showModal === "function" && !sheet.open) {
+        sheet.showModal();
+      }
+    }
+
+    function closeLocationSheet() {
+      const sheet = document.getElementById("locationSheet");
+      if (sheet && sheet.open) {
+        sheet.close();
+      }
+    }
+
+    function setAppTab(tabName) {
+      const valid = ["overview", "charts", "hourly", "settings"];
+      const target = valid.includes(tabName) ? tabName : "overview";
+      STATE.mobile.activeTab = target;
+      const shell = document.getElementById("appShell");
+      if (shell) shell.dataset.activeTab = target;
+
+      document.querySelectorAll("#mobileBottomNav .bottom-nav-btn").forEach(btn => {
+        if (btn.dataset.navTab === target) {
+          btn.setAttribute("aria-current", "page");
+        } else {
+          btn.removeAttribute("aria-current");
+        }
+      });
+
+      if (isMobileAppMode()) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function setMobileChartSub(sub) {
+      const target = sub === "multimodel" ? "multimodel" : "trend";
+      STATE.mobile.chartSub = target;
+      const shell = document.getElementById("appShell");
+      if (shell) shell.dataset.mobileChart = target;
+      document.querySelectorAll("#mobileChartSwitch .tab-btn").forEach(btn => {
+        const isAct = btn.dataset.mchart === target;
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-selected", String(isAct));
+      });
+    }
+
+    function setHourlyView(mode) {
+      const target = mode === "table" ? "table" : "cards";
+      STATE.mobile.hourlyView = target;
+      const shell = document.getElementById("appShell");
+      if (shell) shell.dataset.hourlyView = target;
+      const cardsBtn = document.getElementById("hourlyViewCardsBtn");
+      const tableBtn = document.getElementById("hourlyViewTableBtn");
+      const expandBtn = document.getElementById("hourlyExpandAllBtn");
+      if (cardsBtn) {
+        cardsBtn.classList.toggle("active", target === "cards");
+        cardsBtn.setAttribute("aria-pressed", String(target === "cards"));
+      }
+      if (tableBtn) {
+        tableBtn.classList.toggle("active", target === "table");
+        tableBtn.setAttribute("aria-pressed", String(target === "table"));
+      }
+      if (expandBtn) {
+        expandBtn.style.display = target === "cards" ? "inline-flex" : "none";
+      }
+    }
+
+    function setViewMode(mode) {
+      const target = mode === "mobile" ? "mobile" : "auto";
+      STATE.mobile.viewMode = target;
+      if (target === "mobile") {
+        document.documentElement.setAttribute("data-view-mode", "mobile");
+      } else {
+        document.documentElement.removeAttribute("data-view-mode");
+      }
+      syncResponsiveMounts();
+      renderMobileDayPills();
+      if (target === "mobile") {
+        showToast("📱 已切換為手機 APP 預覽視窗（點右上 🖥️ 或設定頁可返回桌機寬版）");
+      } else {
+        showToast("🖥️ 已返回桌機寬版儀表板");
+      }
+    }
+
+    function renderMobileHeroCard() {
+      const el = document.getElementById("mobileHeroCard");
+      if (!el) return;
+      if (!STATE.records.length) {
+        el.innerHTML = `<div class="hero-footer-meta"><span>⏳ 正在載入 72 小時山區預報...</span></div>`;
+        return;
+      }
+
+      const recs = STATE.records;
+      const minT = Math.min(...recs.map(r => r.temp)).toFixed(1);
+      const maxT = Math.max(...recs.map(r => r.temp)).toFixed(1);
+      const maxProb = Math.max(...recs.map(r => r.precipProb));
+      const sumRain = recs.reduce((s, r) => s + r.precip, 0).toFixed(1);
+      const peakRainRec = recs.reduce((best, r) => {
+        if (r.precipProb > best.precipProb) return r;
+        if (r.precipProb === best.precipProb && r.precip > best.precip) return r;
+        return best;
+      }, recs[0]);
+      const rainDateText = (maxProb === 0 && parseFloat(sumRain) === 0)
+        ? "無明顯降雨"
+        : formatDayLabel(peakRainRec.dateStr);
+
+      const peakGustRec = recs.reduce((best, r) => r.windGust > best.windGust ? r : best, recs[0]);
+      const maxGust = peakGustRec.windGust;
+      const maxGustLvl = getWindLevel(maxGust);
+      const gustDateText = formatDayLabel(peakGustRec.dateStr);
+
+      const nightRecs = recs.filter(r => r.isNight);
+      const bestNight = (nightRecs.length ? nightRecs : recs)
+        .reduce((best, r) => r.star.score > best.star.score ? r : best, (nightRecs[0] || recs[0]));
+
+      const dates = getThreeDates(CONFIG.startDate);
+      const moonMid = getMoonInfo(dates[1] || CONFIG.startDate);
+
+      let statusCls = "badge-good";
+      let statusTxt = "即時連線";
+      if (STATE.isSnapshotMode) {
+        statusCls = "badge-info";
+        statusTxt = "離線快照";
+      } else if (STATE.isOffline) {
+        statusCls = "badge-warn";
+        statusTxt = "參考基準";
+      }
+
+      el.innerHTML = `
+        <div class="hero-top-row">
+          <div class="hero-temp-block">
+            <span class="hero-temp-main">${minT}° ~ ${maxT}°C</span>
+            <span class="hero-temp-sub">72hr 氣溫區間</span>
+          </div>
+          <span class="badge ${statusCls}">${statusTxt}</span>
+        </div>
+
+        <button class="hero-star-banner" id="heroJumpNightBtn" type="button" title="前往逐時預報檢視夜間觀星時段">
+          <span class="hero-star-left">
+            <span class="hero-star-kicker">✨ 72hr 最佳觀星黃金視窗</span>
+            <span class="hero-star-val">${bestNight.dateStr.slice(5).replace("-", "/")} ${bestNight.hm} · ${bestNight.star.label}</span>
+          </span>
+          <span class="hero-star-score" style="color:${bestNight.star.color};">
+            <span class="hero-star-num">${bestNight.star.score}分</span>
+            <span class="hero-star-stars">${"★".repeat(bestNight.star.stars)}</span>
+          </span>
+        </button>
+
+        <div class="hero-metrics-strip">
+          <div class="hero-mini-tile" title="最高降雨發生於 ${peakRainRec.dateStr} ${peakRainRec.hm}">
+            <div class="hero-mini-k">🌧️ 最高降雨</div>
+            <div class="hero-mini-v" style="color:${maxProb >= 50 ? "var(--c-rain)" : "var(--text-primary)"};">${maxProb}%/${sumRain}mm</div>
+            <div class="hero-mini-sub">${rainDateText}</div>
+          </div>
+          <div class="hero-mini-tile" title="峰值陣風發生於 ${peakGustRec.dateStr} ${peakGustRec.hm}">
+            <div class="hero-mini-k">💨 峰值陣風</div>
+            <div class="hero-mini-v" style="color:${maxGustLvl.color};">${maxGustLvl.bft}級 ${maxGust.toFixed(0)}km/h</div>
+            <div class="hero-mini-sub">${gustDateText}</div>
+          </div>
+          <div class="hero-mini-tile">
+            <div class="hero-mini-k">${moonMid.icon} 期間月相</div>
+            <div class="hero-mini-v">${moonMid.name.split("／")[0]} ${moonMid.illum}%</div>
+            <div class="hero-mini-sub">月齡約 ${moonMid.age} 天</div>
+          </div>
+        </div>
+
+        <div class="hero-footer-meta">
+          <span>⛰️ 海拔 ${STATE.elevation} m · ${getModelDisplayName(STATE.activeModel).split(" ")[0]}</span>
+          <span>${STATE.lastUpdated ? `更新 ${STATE.lastUpdated.slice(5, 16)}` : "等待更新"}</span>
+        </div>
+      `;
+
+      const jumpBtn = document.getElementById("heroJumpNightBtn");
+      if (jumpBtn) {
+        jumpBtn.addEventListener("click", () => {
+          STATE.activeFilter = "night";
+          updateFilterButtons();
+          renderTable();
+          setAppTab("hourly");
+        });
+      }
+    }
+
+    function renderMobileDayPills() {
+      const track = document.getElementById("mobileDayPillsTrack");
+      const grid = document.getElementById("summaryGrid");
+      const stackBtn = document.getElementById("mobileDayStackBtn");
+      if (!track || !grid) return;
+
+      const dates = getThreeDates(CONFIG.startDate);
+      track.innerHTML = dates.map((d, idx) =>
+        `<button class="day-pill-btn ${idx === 0 ? "active" : ""}" data-scroll-day="${d}" type="button">${formatDayLabel(d)}</button>`
+      ).join("");
+
+      const pills = Array.from(track.querySelectorAll(".day-pill-btn"));
+      const setActivePill = (dayStr) => {
+        pills.forEach(p => {
+          const act = p.dataset.scrollDay === dayStr;
+          p.classList.toggle("active", act);
+          if (act) p.scrollIntoView({ block: "nearest", inline: "nearest" });
+        });
+      };
+
+      pills.forEach(btn => {
+        btn.addEventListener("click", () => {
+          const day = btn.dataset.scrollDay;
+          setActivePill(day);
+          const card = grid.querySelector(`.day-card[data-day="${day}"]`);
+          if (card) {
+            card.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+          }
+        });
+      });
+
+      grid.classList.toggle("is-stack-all", STATE.mobile.dayStackAll);
+      if (stackBtn) {
+        stackBtn.classList.toggle("active", STATE.mobile.dayStackAll);
+        stackBtn.textContent = STATE.mobile.dayStackAll ? "⇄ 滑動" : "☰ 展開";
+      }
+
+      if (summaryCardObserver) {
+        summaryCardObserver.disconnect();
+        summaryCardObserver = null;
+      }
+
+      if (!STATE.mobile.dayStackAll && "IntersectionObserver" in window) {
+        summaryCardObserver = new IntersectionObserver((entries) => {
+          let best = null;
+          entries.forEach(entry => {
+            if (entry.isIntersecting && (!best || entry.intersectionRatio > best.intersectionRatio)) {
+              best = entry;
+            }
+          });
+          if (best && best.target?.dataset?.day) {
+            setActivePill(best.target.dataset.day);
+          }
+        }, { root: grid, threshold: [0.55, 0.75] });
+
+        grid.querySelectorAll(".day-card").forEach(card => summaryCardObserver.observe(card));
+      }
+    }
+
+    function renderHourlyCards(filtered, scaleMaxWind) {
+      const container = document.getElementById("hourlyCardList");
+      if (!container) return;
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="fav-empty" style="text-align:center;padding:20px 0;">此篩選條件下沒有逐時預報資料</div>`;
+        return;
+      }
+
+      const openAttr = STATE.mobile.hourlyExpanded ? " open" : "";
+
+      container.innerHTML = filtered.map(r => {
+        let cardCls = r.isNight ? "is-night" : "";
+        if (r.isNight && r.star.score >= 70) cardCls = "is-star-great";
+        if (r.fog.level === 3 || r.precip >= 2.0 || r.gustLvl.bft >= 7) cardCls = "is-alert";
+
+        const ms = (r.windSpeed / 3.6).toFixed(1);
+        const gustMs = (r.windGust / 3.6).toFixed(1);
+        const arrowRot = (r.windDir + 180) % 360;
+        const gustSpread = Math.max(0, r.windGust - r.windSpeed);
+        const swayDur = Math.max(0.85, 3.6 - r.windSpeed * 0.065).toFixed(2);
+        const swayDeg = Math.min(14, Math.max(2, Math.round(2 + gustSpread * 0.45)));
+        const speedPct = Math.min(100, Math.max(3, Math.round((r.windSpeed / scaleMaxWind) * 100)));
+        const gustPct = Math.min(100, Math.max(4, Math.round((r.windGust / scaleMaxWind) * 100)));
+
+        const starBadge = r.isNight
+          ? `<span class="badge ${r.star.score >= 70 ? "badge-good" : (r.star.score >= 50 ? "badge-info" : "badge-muted")}" style="font-family:var(--font-mono);">★ ${r.star.score} ${r.star.label}</span>`
+          : `<span class="badge badge-muted">日間 ${r.star.score}</span>`;
+
+        return `
+          <article class="hour-card ${cardCls}">
+            <div class="hour-card-head">
+              <div>
+                <div class="hour-card-time">
+                  <span class="hour-card-clock">${r.dateStr.slice(5)} ${r.hm}</span>
+                  <span class="badge ${r.isNight ? "badge-info" : "badge-muted"}" style="font-size:0.66rem;padding:1px 6px;">${r.isNight ? "🌌 夜間" : "☀️ 日間"}</span>
+                </div>
+                <div class="hour-card-wmo">${r.wmo.icon} ${r.wmo.text}</div>
+              </div>
+              <div class="hour-card-right">
+                <div class="hour-card-temp">
+                  <strong>${r.temp.toFixed(1)}°C</strong>
+                  <span>體感 ${r.appTemp.toFixed(1)}°</span>
+                </div>
+                ${starBadge}
+              </div>
+            </div>
+
+            <div class="hour-card-grid">
+              <div class="hour-stat-cell">
+                <span class="hour-stat-k">降雨機率 / 時雨量</span>
+                <span class="hour-stat-v" style="color:${r.precipProb >= 50 ? "var(--c-rain)" : "var(--text-primary)"};">
+                  ${r.precipProb}% · ${r.precip.toFixed(1)} mm/h
+                </span>
+              </div>
+              <div class="hour-stat-cell">
+                <span class="hour-stat-k">風向 · 均風 / 陣風</span>
+                <span class="hour-stat-v">
+                  <span style="color:${r.gustLvl.color};">${degToCompass(r.windDir)} ${r.windSpeed.toFixed(0)}/${r.windGust.toFixed(0)}</span>
+                  <span class="badge ${r.gustLvl.badge} ${r.gustLvl.alert ? "gust-badge-pulse" : ""}" style="font-size:0.64rem;padding:1px 5px;">${r.gustLvl.alert ? "⚠️ " : ""}${r.gustLvl.bft}級</span>
+                </span>
+              </div>
+              <div class="hour-stat-cell">
+                <span class="hour-stat-k">濕度 / 露點差 ΔT</span>
+                <span class="hour-stat-v">
+                  <span>${r.rh}%</span>
+                  <span class="${r.deltaT <= 1.5 ? "dew-warn" : ""}" style="font-size:0.71rem;">ΔT ${r.deltaT}°</span>
+                </span>
+              </div>
+              <div class="hour-stat-cell">
+                <span class="hour-stat-k">霧況 / 能見度</span>
+                <span class="hour-stat-v">
+                  <span class="badge ${r.fog.badgeClass}" style="font-size:0.65rem;padding:1px 6px;">${r.fog.label}</span>
+                  <span style="font-size:0.7rem;color:var(--text-secondary);">${r.fog.visKm.toFixed(1)}km</span>
+                </span>
+              </div>
+            </div>
+
+            <details class="hour-card-details"${openAttr}>
+              <summary>
+                <span>雲層 <span style="color:var(--c-cloud-low);">低${r.cloudLow}%</span> · <span style="color:var(--c-cloud-mid);">中${r.cloudMid}%</span> · <span style="color:var(--c-cloud-high);">高${r.cloudHigh}%</span></span>
+                <span>風雲儀表 <i class="hour-detail-chevron">▾</i></span>
+              </summary>
+              <div class="hour-detail-body">
+                <div class="cloud-bars">
+                  <div class="cloud-bar-row">
+                    <span style="width:14px;color:var(--c-cloud-low);">低</span>
+                    <div class="cloud-bar-track"><div class="cloud-bar-fill" style="width:${r.cloudLow}%;background:var(--c-cloud-low);"></div></div>
+                    <span style="width:30px;text-align:right;">${r.cloudLow}%</span>
+                  </div>
+                  <div class="cloud-bar-row">
+                    <span style="width:14px;color:var(--c-cloud-mid);">中</span>
+                    <div class="cloud-bar-track"><div class="cloud-bar-fill" style="width:${r.cloudMid}%;background:var(--c-cloud-mid);"></div></div>
+                    <span style="width:30px;text-align:right;">${r.cloudMid}%</span>
+                  </div>
+                  <div class="cloud-bar-row">
+                    <span style="width:14px;color:var(--c-cloud-high);">高</span>
+                    <div class="cloud-bar-track"><div class="cloud-bar-fill" style="width:${r.cloudHigh}%;background:var(--c-cloud-high);"></div></div>
+                    <span style="width:30px;text-align:right;">${r.cloudHigh}%</span>
+                  </div>
+                </div>
+                <div class="wind-cell-box">
+                  <div class="wind-cell-head">
+                    <span class="wind-dir-group">
+                      <span class="wind-arrow-wrap">
+                        <svg class="wind-arrow" viewBox="0 0 24 24" style="--arrow-rot:${arrowRot}deg;--sway-dur:${swayDur}s;--sway-deg:${swayDeg}deg;">
+                          <path d="M12 2L19 21L12 17L5 21L12 2Z" fill="${r.windLvl.color}"/>
+                        </svg>
+                      </span>
+                      <span>${degToCompass(r.windDir)}風 (${r.windDir}°)</span>
+                    </span>
+                    <span class="badge ${r.gustLvl.badge} ${r.gustLvl.alert ? "gust-badge-pulse" : ""}">
+                      ${r.gustLvl.alert ? "⚠️ " : ""}陣風 ${r.gustLvl.bft}級 ${r.gustLvl.label}
+                    </span>
+                  </div>
+                  <div class="wind-meter-row">
+                    <span class="wind-meter-tag" style="color:${r.windLvl.color};">均</span>
+                    <div class="wind-meter-track"><div class="wind-fill-speed" style="width:${speedPct}%;--bar-color:${r.windLvl.color};"></div></div>
+                    <span class="wind-meter-num"><strong style="color:${r.windLvl.color};">${r.windSpeed.toFixed(1)}</strong> <span class="ms-val">km/h (${ms}m/s)</span></span>
+                  </div>
+                  <div class="wind-meter-row">
+                    <span class="wind-meter-tag" style="color:${r.gustLvl.color};">陣</span>
+                    <div class="wind-meter-track"><div class="wind-fill-gust ${r.gustLvl.alert ? "gust-alert" : ""}" style="width:${gustPct}%;--bar-color:${r.gustLvl.color};"></div></div>
+                    <span class="wind-meter-num"><strong style="color:${r.gustLvl.color};">${r.windGust.toFixed(1)}</strong> <span class="ms-val">km/h (${gustMs}m/s)</span></span>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // Safari 尚未原生支援 <dialog closedby="any"> 時之背景點擊輕度關閉降級相容
+    function installDialogLightDismissFallback() {
+      if ("closedBy" in HTMLDialogElement.prototype) return;
+      const isOutside = (e, dialog) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      document.querySelectorAll('dialog[closedby="any"]').forEach(dialog => {
+        let pressedOutside = false;
+        dialog.addEventListener("pointerdown", (e) => {
+          pressedOutside = isOutside(e, dialog);
+        });
+        dialog.addEventListener("pointerup", (e) => {
+          if (pressedOutside && isOutside(e, dialog)) {
+            dialog.close();
+          }
+          pressedOutside = false;
+        });
+      });
+    }
+
+    // 行動端按鈕與導覽事件綁定
+    document.getElementById("mobileLocTrigger").addEventListener("click", openLocationSheet);
+    document.getElementById("settingsLocTrigger").addEventListener("click", openLocationSheet);
+    document.getElementById("locationSheetCloseBtn").addEventListener("click", closeLocationSheet);
+
+    document.getElementById("mobileRefreshBtn").addEventListener("click", () => {
+      document.getElementById("refreshBtn").click();
+    });
+    document.getElementById("settingsRefreshBtn").addEventListener("click", () => {
+      document.getElementById("refreshBtn").click();
+    });
+
+    document.getElementById("mobileThemeBtn").addEventListener("click", () => {
+      document.getElementById("themeToggleBtn").click();
+    });
+    document.getElementById("settingsThemeBtn").addEventListener("click", () => {
+      document.getElementById("themeToggleBtn").click();
+    });
+
+    document.getElementById("desktopPreviewBtn").addEventListener("click", () => {
+      setViewMode(STATE.mobile.viewMode === "mobile" ? "auto" : "mobile");
+    });
+    document.getElementById("mobileExitPreviewBtn").addEventListener("click", () => setViewMode("auto"));
+    document.getElementById("settingsExitPreviewBtn").addEventListener("click", () => setViewMode("auto"));
+
+    document.getElementById("settingsGeoBtn").addEventListener("click", useGeolocation);
+    document.getElementById("settingsWeekendBtn").addEventListener("click", selectNearestWeekend);
+    document.getElementById("settingsShareBtn").addEventListener("click", copyShareLink);
+    document.getElementById("settingsExportDefaultBtn").addEventListener("click", exportDefaultHtml);
+    document.getElementById("settingsExportOfflineBtn").addEventListener("click", exportOfflineHtml);
+    document.getElementById("settingsExportCsvBtn").addEventListener("click", exportToCsv);
+
+    document.querySelectorAll("#mobileBottomNav .bottom-nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => setAppTab(btn.dataset.navTab));
+    });
+
+    document.querySelectorAll("#mobileChartSwitch .tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => setMobileChartSub(btn.dataset.mchart));
+    });
+
+    document.getElementById("hourlyViewCardsBtn").addEventListener("click", () => setHourlyView("cards"));
+    document.getElementById("hourlyViewTableBtn").addEventListener("click", () => setHourlyView("table"));
+    document.getElementById("hourlyExpandAllBtn").addEventListener("click", () => {
+      STATE.mobile.hourlyExpanded = !STATE.mobile.hourlyExpanded;
+      const btn = document.getElementById("hourlyExpandAllBtn");
+      if (btn) btn.textContent = STATE.mobile.hourlyExpanded ? "▴ 精簡卡片" : "▾ 展開詳細儀表";
+      document.querySelectorAll("#hourlyCardList .hour-card-details").forEach(d => {
+        d.open = STATE.mobile.hourlyExpanded;
+      });
+    });
+
+    document.getElementById("mobileDayStackBtn").addEventListener("click", () => {
+      STATE.mobile.dayStackAll = !STATE.mobile.dayStackAll;
+      renderMobileDayPills();
+    });
+
+    window.addEventListener("resize", syncResponsiveMounts);
+
     window.addEventListener("DOMContentLoaded", () => {
+      installDialogLightDismissFallback();
+      syncResponsiveMounts();
+      setAppTab(STATE.mobile.activeTab);
+      setMobileChartSub(STATE.mobile.chartSub);
+      setHourlyView(STATE.mobile.hourlyView);
+
       const snap = window.__OFFLINE_SNAPSHOT__;
       if (snap && snap.rawApiData && snap.config) {
         Object.assign(CONFIG, snap.config);
@@ -6989,8 +9294,12 @@
         const badge = document.getElementById("statusBadge");
         badge.className = "pill status-snapshot";
         badge.textContent = `📦 離線快照版 (${getModelDisplayName(STATE.activeModel)})`;
-        document.getElementById("lastUpdatedText").textContent =
-          `快照資料時間：${STATE.lastUpdated}（已內嵌離線資料，無需網路即可瀏覽）`;
+        const mobileDot = document.getElementById("mobileStatusDot");
+        if (mobileDot) mobileDot.className = "mobile-status-dot is-snapshot";
+        const snapTimeLine = `快照資料時間：${STATE.lastUpdated}（已內嵌離線資料，無需網路即可瀏覽）`;
+        document.getElementById("lastUpdatedText").textContent = snapTimeLine;
+        const sUpd = document.getElementById("settingsUpdatedText");
+        if (sUpd) sUpd.textContent = snapTimeLine;
 
         renderAll();
 
