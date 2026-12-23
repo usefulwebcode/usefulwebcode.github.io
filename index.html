@@ -4608,13 +4608,24 @@
       return result;
     }
 
-    function buildShareUrl() {
+    function shouldIncludeDateInUrl() {
+      if (!isValidYMD(CONFIG.startDate)) return false;
+      const todayStr = getTodayYMD();
+      // 過去日期不寫入網址；未鎖定且為今日時亦省略 date，避免書籤或隔日重開停留在舊日期
+      if (CONFIG.startDate < todayStr) return false;
+      return STATE.dateLocked || CONFIG.startDate > todayStr;
+    }
+
+    function buildShareUrl(options = {}) {
+      const { includeDate = shouldIncludeDateInUrl() } = options;
       const base = window.location.href.split("?")[0].split("#")[0];
       const sp = new URLSearchParams();
       sp.set("name", CONFIG.locationName);
       sp.set("lat", String(+CONFIG.lat.toFixed(6)));
       sp.set("lon", String(+CONFIG.lon.toFixed(6)));
-      sp.set("date", CONFIG.startDate);
+      if (includeDate && isValidYMD(CONFIG.startDate) && CONFIG.startDate >= getTodayYMD()) {
+        sp.set("date", CONFIG.startDate);
+      }
       if (STATE.activeModel && STATE.activeModel !== "best_match") {
         sp.set("model", STATE.activeModel);
       }
@@ -4636,7 +4647,8 @@
     async function copyShareLink() {
       syncCustomLocationNameLive(false);
       syncUrlParams();
-      const shareUrl = buildShareUrl();
+      const hasDateParam = shouldIncludeDateInUrl();
+      const shareUrl = buildShareUrl({ includeDate: hasDateParam });
       let copied = false;
 
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
@@ -4671,10 +4683,11 @@
 
       const isLocalFile = window.location.protocol === "file:";
       const dateDisp = `${CONFIG.startDate.slice(5).replace("-", "/")}–${CONFIG.endDate.slice(5).replace("-", "/")}`;
+      const periodDesc = hasDateParam ? `${dateDisp} 預報` : "最新 72hr 預報（自動對應開啟當日）";
       if (isLocalFile) {
-        showToast(`🔗 已複製分享連結（含 ${CONFIG.locationName}｜${dateDisp}；上架網頁後可直接傳給同行朋友）`);
+        showToast(`🔗 已複製分享連結（含 ${CONFIG.locationName}｜${periodDesc}；上架網頁後可直接傳給同行朋友）`);
       } else {
-        showToast(`🔗 已複製分享連結！點開即顯示「${CONFIG.locationName}」${dateDisp} 預報`);
+        showToast(`🔗 已複製分享連結！點開即顯示「${CONFIG.locationName}」${periodDesc}`);
       }
     }
 
@@ -7746,7 +7759,7 @@
       const presetId = `preset_${Date.now()}`;
       const currentTheme = document.documentElement.getAttribute("data-theme") || "dark";
       const startDateVal = document.getElementById("startDateInput").value;
-      const lockedDate = (STATE.dateLocked && isValidYMD(startDateVal)) ? startDateVal : "";
+      const lockedDate = (STATE.dateLocked && isValidYMD(startDateVal) && startDateVal >= getTodayYMD()) ? startDateVal : "";
 
       const builtin = getEmbeddedDefaultConfig();
       STATE.defaultLocation = {
@@ -8483,6 +8496,7 @@
         STATE.dateLocked = true;
         saveDateLockPref(true, chosen);
         updateDateLockUI();
+        syncUrlParams();
         flashInputs(["startDateInput"]);
         showToast(`🔒 已鎖定起始日期：${chosen.replace(/-/g, "/")}（下次開啟將維持此日期）`);
       } else {
@@ -8503,6 +8517,7 @@
           showToast(`🔓 已取消鎖定，自動切換為今日 (${todayStr.replace(/-/g, "/")})`);
           applyUserParams({ skipGeocode: true });
         } else {
+          syncUrlParams();
           showToast("🔓 已取消鎖定（起始日期為今日，日後開啟將自動對應當天）");
         }
       }
@@ -9338,21 +9353,37 @@
 
         const lockPref = loadDateLockPref();
         const urlParams = readUrlParams();
+        const todayStr = getTodayYMD();
         let needGeocodeAfterBoot = false;
+        let expiredUrlDate = "";
+        let expiredLockDate = "";
 
-        // 1. 起始日期優先順序：分享連結 date > localStorage 鎖定日期 > 檔案內嵌鎖定日期 > 今日
-        if (urlParams.date) {
-          STATE.dateLocked = !!(lockPref.locked && lockPref.date === urlParams.date);
+        // 過濾已過期的鎖定日期（避免舊鎖定停留在過去）
+        const validLockDate = (lockPref.locked && isValidYMD(lockPref.date))
+          ? (lockPref.date >= todayStr ? lockPref.date : (expiredLockDate = lockPref.date, saveDateLockPref(false, ""), ""))
+          : "";
+        const validEmbeddedLockDate = (embeddedDef.dateLocked && isValidYMD(embeddedDef.lockedDate) && embeddedDef.lockedDate >= todayStr)
+          ? embeddedDef.lockedDate
+          : "";
+
+        // 1. 起始日期優先順序：有效未來／今日網址 date > 有效鎖定日期 > 檔案內嵌有效鎖定日期 > 今日
+        if (urlParams.date && urlParams.date >= todayStr) {
+          STATE.dateLocked = !!(validLockDate && validLockDate === urlParams.date);
           CONFIG.startDate = urlParams.date;
-        } else if (lockPref.locked && isValidYMD(lockPref.date)) {
-          STATE.dateLocked = true;
-          CONFIG.startDate = lockPref.date;
-        } else if (embeddedDef.dateLocked && isValidYMD(embeddedDef.lockedDate)) {
-          STATE.dateLocked = true;
-          CONFIG.startDate = embeddedDef.lockedDate;
         } else {
-          STATE.dateLocked = false;
-          CONFIG.startDate = getTodayYMD();
+          if (urlParams.date && urlParams.date < todayStr) {
+            expiredUrlDate = urlParams.date;
+          }
+          if (validLockDate) {
+            STATE.dateLocked = true;
+            CONFIG.startDate = validLockDate;
+          } else if (validEmbeddedLockDate) {
+            STATE.dateLocked = true;
+            CONFIG.startDate = validEmbeddedLockDate;
+          } else {
+            STATE.dateLocked = false;
+            CONFIG.startDate = todayStr;
+          }
         }
         CONFIG.endDate = addDays(CONFIG.startDate, 2);
 
@@ -9400,10 +9431,40 @@
         if (needGeocodeAfterBoot) {
           reverseGeocodeAndFill(CONFIG.lat, CONFIG.lon, { force: false, syncHeader: true, silent: true });
         }
-        if (urlParams.hasAny) {
+        if (expiredUrlDate) {
+          showToast(`📅 網址日期 (${expiredUrlDate.slice(5).replace("-", "/")}) 已過期，已自動更新為 ${CONFIG.startDate.slice(5).replace("-", "/")}`);
+        } else if (expiredLockDate) {
+          showToast(`📅 先前鎖定日期 (${expiredLockDate.slice(5).replace("-", "/")}) 已過期，已自動切換為今日`);
+        } else if (urlParams.hasAny) {
           showToast(`🔗 已從分享連結載入：${CONFIG.locationName} (${CONFIG.startDate.slice(5).replace("-", "/")})`);
         }
       }
+    });
+
+    // 分頁跨日喚醒保護：背景分頁隔日切回時，若未鎖定日期且目前起始日已落後於今日，自動切回今日並重整預報
+    function checkAutoRolloverToToday() {
+      if (STATE.isSnapshotMode || STATE.dateLocked) return;
+      const todayStr = getTodayYMD();
+      if (isValidYMD(CONFIG.startDate) && CONFIG.startDate < todayStr) {
+        CONFIG.startDate = todayStr;
+        CONFIG.endDate = addDays(todayStr, 2);
+        STATE.activeFilter = "all";
+        const dateInput = document.getElementById("startDateInput");
+        if (dateInput) dateInput.value = todayStr;
+        updateHeaderMeta();
+        updateWeekendBtnLabel();
+        syncUrlParams();
+        fetchWeatherData(STATE.activeModel);
+        fetchMultiModelData();
+        showToast(`📅 已跨日，自動切換為今日 (${todayStr.slice(5).replace("-", "/")}) 最新預報`);
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkAutoRolloverToToday();
+    });
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) checkAutoRolloverToToday();
     });
   </script>
 </body>
