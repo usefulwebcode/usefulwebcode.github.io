@@ -706,55 +706,67 @@
       line-height: 1;
     }
 
-    /* 24 小時降雨機率條 */
-    .rain-mini-bars {
-      display: grid;
-      grid-template-columns: repeat(24, minmax(0, 1fr));
-      align-items: end;
-      gap: 2px;
-      height: 28px;
+    /* 24 小時降雨機率曲線圖（加長縱軸以提升易讀性，與風速概況同高同寬對齊） */
+    .rain-mini-plot {
       position: relative;
-    }
-
-    .rain-mini-bars::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 50%;
-      border-top: 1px dashed var(--border-color);
-      pointer-events: none;
-    }
-
-    .rain-bar-col {
-      height: 100%;
-      display: flex;
-      align-items: flex-end;
-      position: relative;
-      z-index: 1;
-    }
-
-    .rain-bar-fill {
+      height: 76px;
       width: 100%;
-      border-radius: 2px 2px 1px 1px;
-      min-height: 2px;
-      transition: height 0.25s ease, filter 0.15s ease;
     }
 
-    .rain-bar-fill.has-rain {
-      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7);
+    .rain-mini-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
     }
 
-    .rain-bar-col:hover .rain-bar-fill {
-      filter: brightness(1.22);
+    .rain-mini-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      padding-top: 3px;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
     }
 
-    /* 24 小時雙層疊加風量條（下半實心均風 + 上半斜紋陣風） */
+    .rain-mini-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-sans);
+    }
+
+    .mini-swatch-line {
+      display: inline-block;
+      width: 11px;
+      height: 2.5px;
+      border-radius: 2px;
+      background: var(--c-rain-light);
+      vertical-align: middle;
+      margin-right: 3px;
+    }
+
+    .mini-swatch-rainbar {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 1.5px;
+      background: var(--c-rain);
+      opacity: 0.75;
+      vertical-align: middle;
+      margin-right: 3px;
+    }
+
+    /* 24 小時雙層疊加風量條（下半實心均風 + 上半斜紋陣風，縱軸高度同步降雨概況） */
     .wind-mini-bars {
       display: grid;
       grid-template-columns: repeat(24, minmax(0, 1fr));
       gap: 2px;
-      height: 32px;
+      height: 76px;
       position: relative;
     }
 
@@ -2104,8 +2116,14 @@
       align-items: center;
     }
 
-    .chart-scroll-area {
+    .chart-scroll-area,
+    .chart-stage,
+    .modal-chart-stage {
       width: 100%;
+    }
+
+    .chart-axis-sticky {
+      display: none;
     }
 
     .sheet-body-inner {
@@ -3110,6 +3128,21 @@
         margin-bottom: 6px;
       }
 
+      #trendChartPanel {
+        padding: 13px 4px 14px;
+      }
+
+      #trendChartPanel .panel-header,
+      #trendChartPanel .chart-legend,
+      #trendChartPanel .chart-pan-hint {
+        padding-inline: 8px;
+      }
+
+      #trendChartPanel .chart-tooltip {
+        width: calc(100% - 12px);
+        margin-inline: 6px;
+      }
+
       .chart-wrapper {
         overflow: visible;
       }
@@ -3122,7 +3155,49 @@
         padding-bottom: 4px;
       }
 
-      .chart-svg,
+      .chart-stage {
+        position: relative;
+        display: grid;
+        width: max(100%, 780px);
+      }
+
+      .chart-stage .chart-svg {
+        grid-area: 1 / 1;
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        aspect-ratio: var(--main-aspect, 1000 / 326);
+      }
+
+      .chart-stage .svg-y-axis-labels {
+        opacity: 0;
+      }
+
+      .chart-axis-sticky {
+        display: block;
+        grid-area: 1 / 1;
+        position: sticky;
+        z-index: 3;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      .chart-axis-sticky.is-left {
+        left: 0;
+        justify-self: start;
+        width: var(--main-left-pct, 3.8%);
+      }
+
+      .chart-axis-sticky.is-right {
+        right: 0;
+        justify-self: end;
+        width: var(--main-right-pct, 3.8%);
+      }
+
+      .chart-axis-sticky.is-empty {
+        display: none;
+      }
+
       .mm-chart-svg {
         min-width: 640px;
         min-height: 220px;
@@ -3239,6 +3314,27 @@
         gap: 8px;
       }
 
+      dialog.chart-detail-sheet .chart-modal-dialog {
+        overflow-x: clip;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+
+      dialog.chart-detail-sheet .chart-modal-toolbar,
+      dialog.chart-detail-sheet .modal-chart-box {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      dialog.chart-detail-sheet .modal-chart-box {
+        padding: 8px 2px 8px;
+      }
+
+      dialog.chart-detail-sheet .modal-chart-box .chart-legend,
+      dialog.chart-detail-sheet .modal-chart-box .chart-pan-hint {
+        padding-inline: 8px;
+      }
+
       dialog.chart-detail-sheet .chart-modal-toolbar {
         flex-direction: column;
         align-items: stretch;
@@ -3248,6 +3344,8 @@
         flex-wrap: nowrap;
         overflow-x: auto;
         scrollbar-width: none;
+        min-width: 0;
+        max-width: 100%;
       }
 
       dialog.chart-detail-sheet .tab-btn {
@@ -3255,23 +3353,67 @@
         white-space: nowrap;
       }
 
+      dialog.chart-detail-sheet .modal-chart-box .chart-pan-hint {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.71rem;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+      }
+
       dialog.chart-detail-sheet .chart-scroll-area {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+      }
+
+      dialog.chart-detail-sheet .modal-chart-stage {
+        position: relative;
+        display: grid;
+        width: max(100%, 720px);
       }
 
       dialog.chart-detail-sheet .modal-chart-svg {
-        min-width: 560px;
-        min-height: 220px;
+        grid-area: 1 / 1;
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        aspect-ratio: var(--modal-aspect, 880 / 340);
+      }
+
+      dialog.chart-detail-sheet .modal-chart-stage .svg-y-axis-labels {
+        opacity: 0;
+      }
+
+      dialog.chart-detail-sheet .modal-chart-stage .chart-axis-sticky {
+        display: block;
+        grid-area: 1 / 1;
+        position: sticky;
+        z-index: 3;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      dialog.chart-detail-sheet .modal-chart-stage .chart-axis-sticky.is-left {
+        left: 0;
+        justify-self: start;
+        width: var(--modal-left-pct, 4.55%);
+      }
+
+      dialog.chart-detail-sheet .modal-chart-stage .chart-axis-sticky.is-right {
+        right: 0;
+        justify-self: end;
+        width: var(--modal-right-pct, 4.55%);
       }
 
       dialog.chart-detail-sheet .chart-tooltip {
         position: static !important;
         left: auto !important;
         top: auto !important;
-        width: 100%;
+        width: calc(100% - 12px);
         min-width: 0;
-        margin-top: 8px;
+        margin: 8px 6px 0;
         opacity: 1 !important;
         background: var(--bg-surface);
         box-shadow: none;
@@ -3309,12 +3451,96 @@
       gap: 8px;
     }
 
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .chart-modal-dialog {
+      overflow-x: clip;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .chart-modal-toolbar,
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-box {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-box {
+      padding: 8px 2px 8px;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-box .chart-legend,
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-box .chart-pan-hint {
+      padding-inline: 8px;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .chart-modal-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .tab-group {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .tab-btn {
+      flex: none;
+      white-space: nowrap;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-box .chart-pan-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.71rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
     html[data-view-mode="mobile"] dialog.chart-detail-sheet .chart-scroll-area {
       overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-stage {
+      position: relative;
+      display: grid;
+      width: max(100%, 720px);
     }
 
     html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-svg {
-      min-width: 540px;
+      grid-area: 1 / 1;
+      width: 100%;
+      min-width: 0;
+      min-height: 0;
+      aspect-ratio: var(--modal-aspect, 880 / 340);
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-stage .svg-y-axis-labels {
+      opacity: 0;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-stage .chart-axis-sticky {
+      display: block;
+      grid-area: 1 / 1;
+      position: sticky;
+      z-index: 3;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-stage .chart-axis-sticky.is-left {
+      left: 0;
+      justify-self: start;
+      width: var(--modal-left-pct, 4.55%);
+    }
+
+    html[data-view-mode="mobile"] dialog.chart-detail-sheet .modal-chart-stage .chart-axis-sticky.is-right {
+      right: 0;
+      justify-self: end;
+      width: var(--modal-right-pct, 4.55%);
     }
 
     html[data-view-mode="mobile"] dialog.chart-detail-sheet .chart-tooltip {
@@ -3541,21 +3767,25 @@
         <div class="panel-header">
           <div class="panel-title">📈 72 小時多維度氣象與觀星趨勢圖</div>
           <div class="tab-group h-scroll-fade" id="chartTabs" role="tablist">
-            <button class="tab-btn active" data-chart="clouds" type="button" aria-selected="true">☁️ 高／中／低雲層</button>
-            <button class="tab-btn" data-chart="temp_fog" type="button" aria-selected="false">🌡️ 氣溫、露點與濕度</button>
+            <button class="tab-btn active" data-chart="temp_fog" type="button" aria-selected="true">🌡️ 氣溫、露點與濕度</button>
             <button class="tab-btn" data-chart="rain_star" type="button" aria-selected="false">✨ 降雨、風速與觀星指數</button>
+            <button class="tab-btn" data-chart="clouds" type="button" aria-selected="false">☁️ 高／中／低雲層</button>
           </div>
         </div>
 
         <div class="chart-legend" id="chartLegend"></div>
         <div class="chart-pan-hint">
-          <span>↔ 左右滑動檢視 72 小時軸</span>
+          <span>↔ 左右滑動檢視 72 小時軸（縱軸自動鎖定）</span>
           <span>點擊鎖定逐時讀數</span>
         </div>
 
         <div class="chart-wrapper" id="chartWrapper">
           <div class="chart-scroll-area">
-            <svg id="mainChartSvg" class="chart-svg" viewBox="0 0 1000 310" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="chart-stage" id="mainChartStage">
+              <svg id="mainChartSvg" class="chart-svg" viewBox="0 0 1000 326" preserveAspectRatio="xMidYMid meet"></svg>
+              <svg id="mainChartAxisLeft" class="chart-axis-sticky is-left" viewBox="0 0 38 326" preserveAspectRatio="xMinYMid meet" aria-hidden="true"></svg>
+              <svg id="mainChartAxisRight" class="chart-axis-sticky is-right" viewBox="0 0 38 326" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"></svg>
+            </div>
           </div>
           <div id="chartTooltip" class="chart-tooltip"></div>
         </div>
@@ -3815,9 +4045,17 @@
 
       <div class="modal-chart-box">
         <div class="chart-legend" id="modalChartLegend"></div>
+        <div class="chart-pan-hint">
+          <span>↔ 左右滑動檢視 24 小時（縱軸自動鎖定）</span>
+          <span>點擊鎖定逐時詳情</span>
+        </div>
         <div class="chart-wrapper" id="modalChartWrapper">
           <div class="chart-scroll-area">
-            <svg id="modalChartSvg" class="modal-chart-svg" viewBox="0 0 880 340" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="modal-chart-stage" id="modalChartStage">
+              <svg id="modalChartSvg" class="modal-chart-svg" viewBox="0 0 880 340" preserveAspectRatio="xMidYMid meet"></svg>
+              <svg id="modalChartAxisLeft" class="chart-axis-sticky is-left" viewBox="0 0 56 340" preserveAspectRatio="xMinYMid meet" aria-hidden="true"></svg>
+              <svg id="modalChartAxisRight" class="chart-axis-sticky is-right" viewBox="0 0 68 340" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"></svg>
+            </div>
           </div>
           <div id="modalChartTooltip" class="chart-tooltip"></div>
         </div>
@@ -3864,7 +4102,7 @@
       isOffline: false,      // 是否使用離線備援資料
       isSnapshotMode: false, // 是否正檢視內嵌的離線快照
       activeModel: "best_match",
-      activeChart: "clouds", // clouds | temp_fog | rain_star
+      activeChart: "temp_fog", // temp_fog | rain_star | clouds
       activeFilter: "all",   // all | YYYY-MM-DD | night
       lastUpdated: null,
       dateLocked: false,     // 是否鎖定起始日期（未鎖定時預設為今日）
@@ -5256,6 +5494,46 @@
     /* ==========================================================================
        UI 渲染：1. 三日摘要卡片（對稱 24hr 雨條 + 24hr 雙層風量條，點擊開啟大圖）
        ========================================================================== */
+    function buildMonotoneSmoothPath(pts) {
+      if (!pts.length) return "";
+      if (pts.length === 1) return `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+      const n = pts.length;
+      const dx = [], dy = [], m = [];
+      for (let i = 0; i < n - 1; i++) {
+        dx[i] = pts[i + 1].x - pts[i].x;
+        dy[i] = pts[i + 1].y - pts[i].y;
+        m[i] = dx[i] !== 0 ? dy[i] / dx[i] : 0;
+      }
+      const t = new Array(n);
+      t[0] = m[0];
+      t[n - 1] = m[n - 2];
+      for (let i = 1; i < n - 1; i++) {
+        if (m[i - 1] * m[i] <= 0) {
+          t[i] = 0;
+        } else {
+          const w1 = dx[i - 1] + 2 * dx[i];
+          const w2 = 2 * dx[i - 1] + dx[i];
+          t[i] = (w1 + w2) / (w1 / m[i - 1] + w2 / m[i]);
+        }
+      }
+      if (n > 2) {
+        if (m[0] === 0) t[0] = 0;
+        else if (Math.abs(t[0]) > 3 * Math.abs(m[0])) t[0] = 3 * m[0];
+        if (m[n - 2] === 0) t[n - 1] = 0;
+        else if (Math.abs(t[n - 1]) > 3 * Math.abs(m[n - 2])) t[n - 1] = 3 * m[n - 2];
+      }
+      let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < n - 1; i++) {
+        const h = dx[i] / 3;
+        const c1x = pts[i].x + h;
+        const c1y = pts[i].y + h * t[i];
+        const c2x = pts[i + 1].x - h;
+        const c2y = pts[i + 1].y - h * t[i + 1];
+        d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${pts[i + 1].x.toFixed(1)},${pts[i + 1].y.toFixed(1)}`;
+      }
+      return d;
+    }
+
     function renderSummaryCards() {
       const container = document.getElementById("summaryGrid");
       const dates = getThreeDates(CONFIG.startDate);
@@ -5290,22 +5568,71 @@
         const hourMap = {};
         list.forEach(r => { hourMap[r.hour] = r; });
 
-        // 24 小時降雨機率迷你條 (00-23h)
-        const rainBarsHtml = Array.from({ length: 24 }, (_, hr) => {
+        // 24 小時降雨機率平滑曲線 + 時雨量輔助柱狀 (00-23h，加長縱軸)
+        const rW = 240, rH = 76, rTop = 5, rBot = 5;
+        const rPlotH = rH - rTop - rBot;
+        const rSlotW = rW / 24;
+        const maxRainRaw = Math.max(0, ...list.map(r => r.precip));
+        const maxRainAxis = maxRainRaw <= 2 ? 2 : (maxRainRaw <= 4 ? 4 : (maxRainRaw <= 8 ? 8 : Math.ceil(maxRainRaw / 4) * 4));
+        const probPts = [];
+        let rainNightHtml = "";
+        let rainPrecipBarsHtml = "";
+        let rainHoverHtml = "";
+
+        for (let hr = 0; hr < 24; hr++) {
           const rec = hourMap[hr];
           const prob = rec ? rec.precipProb : 0;
           const precip = rec ? rec.precip : 0;
-          const heightPct = prob > 0 ? Math.max(12, prob) : (precip >= 0.1 ? 18 : 7);
-          const color = getRainBarColor(prob, precip);
-          const hasRainCls = precip >= 0.1 ? "has-rain" : "";
+          const cx = (hr + 0.5) * rSlotW;
+          const py = rTop + rPlotH - (Math.min(100, Math.max(0, prob)) / 100) * rPlotH;
+          probPts.push({ x: cx, y: py, prob, precip, hr });
+
+          if (rec?.isNight) {
+            rainNightHtml += `<rect x="${(hr * rSlotW).toFixed(1)}" y="${rTop}" width="${rSlotW.toFixed(1)}" height="${rPlotH}" fill="var(--accent-night-band)" />`;
+          }
+          if (precip >= 0.05) {
+            const hBar = Math.max(3, (precip / maxRainAxis) * rPlotH);
+            const bw = rSlotW * 0.58;
+            const bx = cx - bw / 2;
+            const by = rTop + rPlotH - hBar;
+            const col = precip >= 1.5 ? "var(--c-rain-heavy)" : "var(--c-rain)";
+            rainPrecipBarsHtml += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${hBar.toFixed(1)}" rx="1.5" fill="${col}" fill-opacity="0.52" />`;
+          }
           const padH = String(hr).padStart(2, "0");
           const tip = `${padH}:00｜降雨機率 ${prob}%｜時雨量 ${precip.toFixed(1)} mm（點擊放大檢視）`;
-          return `
-            <div class="rain-bar-col" title="${tip}">
-              <div class="rain-bar-fill ${hasRainCls}" style="height:${heightPct}%;background:${color};"></div>
-            </div>
-          `;
-        }).join("");
+          rainHoverHtml += `<rect x="${(hr * rSlotW).toFixed(1)}" y="0" width="${rSlotW.toFixed(1)}" height="${rH}" fill="transparent"><title>${tip}</title></rect>`;
+        }
+
+        const probCurvePath = buildMonotoneSmoothPath(probPts);
+        const rBaseY = (rTop + rPlotH).toFixed(1);
+        const probAreaPath = `${probCurvePath} L${probPts[probPts.length - 1].x.toFixed(1)},${rBaseY} L${probPts[0].x.toFixed(1)},${rBaseY} Z`;
+        const gradId = `rainMiniGrad-${dateStr}`;
+        const y75 = (rTop + rPlotH * 0.25).toFixed(1);
+        const y50 = (rTop + rPlotH * 0.5).toFixed(1);
+        const y25 = (rTop + rPlotH * 0.75).toFixed(1);
+        const rainCurveSvgHtml = `
+          <svg class="rain-mini-svg" viewBox="0 0 ${rW} ${rH}" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--c-rain-light)" stop-opacity="0.34" />
+                <stop offset="100%" stop-color="var(--c-rain-light)" stop-opacity="0.03" />
+              </linearGradient>
+            </defs>
+            ${rainNightHtml}
+            <line x1="0" y1="${rTop}" x2="${rW}" y2="${rTop}" stroke="var(--border-color)" stroke-width="0.8" vector-effect="non-scaling-stroke" />
+            <line x1="0" y1="${y75}" x2="${rW}" y2="${y75}" stroke="var(--border-color)" stroke-opacity="0.5" stroke-dasharray="2 3" stroke-width="0.8" vector-effect="non-scaling-stroke" />
+            <line x1="0" y1="${y50}" x2="${rW}" y2="${y50}" stroke="var(--border-strong)" stroke-dasharray="4 3" stroke-width="1" vector-effect="non-scaling-stroke" />
+            <line x1="0" y1="${y25}" x2="${rW}" y2="${y25}" stroke="var(--border-color)" stroke-opacity="0.5" stroke-dasharray="2 3" stroke-width="0.8" vector-effect="non-scaling-stroke" />
+            <line x1="0" y1="${rBaseY}" x2="${rW}" y2="${rBaseY}" stroke="var(--border-color)" stroke-width="0.8" vector-effect="non-scaling-stroke" />
+            <line x1="60" y1="${rTop}" x2="60" y2="${rBaseY}" stroke="var(--border-color)" stroke-opacity="0.6" stroke-dasharray="2 3" stroke-width="0.8" vector-effect="non-scaling-stroke" />
+            <line x1="120" y1="${rTop}" x2="120" y2="${rBaseY}" stroke="var(--border-color)" stroke-opacity="0.6" stroke-dasharray="2 3" stroke-width="0.8" vector-effect="non-scaling-stroke" />
+            <line x1="180" y1="${rTop}" x2="180" y2="${rBaseY}" stroke="var(--border-color)" stroke-opacity="0.6" stroke-dasharray="2 3" stroke-width="0.8" vector-effect="non-scaling-stroke" />
+            <path d="${probAreaPath}" fill="url(#${gradId})" />
+            ${rainPrecipBarsHtml}
+            <path d="${probCurvePath}" fill="none" stroke="var(--c-rain-light)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+            ${rainHoverHtml}
+          </svg>
+        `;
 
         // 24 小時雙層疊加風量條 (00-23h，三日統一刻度)
         const windBarsHtml = Array.from({ length: 24 }, (_, hr) => {
@@ -5361,7 +5688,7 @@
                 </div>
               </div>
 
-              <!-- 跨兩欄：降雨概況 + 可點擊放大 24 小時迷你條 (00-23h) -->
+              <!-- 跨兩欄：降雨概況 + 可點擊放大 24 小時機率曲線圖 (00-23h) -->
               <div class="metric-box" style="grid-column: span 2;">
                 <div class="metric-label card-block-head">
                   <span>降雨概況（00–23時）<span class="mini-zoom-hint" data-modal-type="rain" data-day="${dateStr}" title="開啟 24 小時降雨詳細大圖">🔍 大圖</span></span>
@@ -5376,9 +5703,16 @@
                   <span>最大 <strong>${rainInfo.maxHourlyRain} mm/h</strong></span>
                 </div>
                 <div class="mini-chart-wrap mini-chart-trigger" role="button" tabindex="0" data-modal-type="rain" data-day="${dateStr}" aria-label="點擊開啟 ${formatDayLabel(dateStr)} 24 小時降雨詳細大圖" title="點擊開啟 ${formatDayLabel(dateStr)} 24 小時詳細降雨大圖">
-                  <div class="rain-mini-bars">${rainBarsHtml}</div>
+                  <div class="rain-mini-plot">${rainCurveSvgHtml}</div>
                   <div class="mini-chart-axis">
                     <span>00</span><span>06</span><span>12</span><span>18</span><span>24h</span>
+                  </div>
+                  <div class="rain-mini-meta">
+                    <span class="rain-mini-legend">
+                      <span style="white-space:nowrap;"><i class="mini-swatch-line"></i>機率%</span>
+                      <span style="white-space:nowrap;"><i class="mini-swatch-rainbar"></i>時雨量</span>
+                    </span>
+                    <span style="white-space:nowrap;">虛線 50%${maxRainRaw >= 0.05 ? ` · 上限 ${maxRainAxis}mm` : ""}</span>
                   </div>
                 </div>
               </div>
@@ -5388,8 +5722,8 @@
                 <div class="metric-label card-block-head">
                   <span>風速概況（00–23時）<span class="mini-zoom-hint" data-modal-type="wind" data-day="${dateStr}" title="開啟 24 小時風速與陣風詳細大圖">🔍 大圖</span></span>
                   <span class="card-block-badges">
-                    <span class="badge ${maxWindLvl.badge}">均風 ${maxWindLvl.bft}級 ${maxWindLvl.label}</span>
-                    <span class="badge ${maxGustLvl.badge} ${maxGustLvl.alert ? "gust-badge-pulse" : ""}">陣風 ${maxGustLvl.bft}級 ${maxGustLvl.label}</span>
+                    <span class="badge ${maxWindLvl.badge}${maxWindLvl.alert ? " gust-badge-pulse" : ""}">${maxWindLvl.alert ? "⚠️ " : ""}均風 ${maxWindLvl.bft}級 ${maxWindLvl.label}</span>
+                    <span class="badge ${maxGustLvl.badge} ${maxGustLvl.alert ? "gust-badge-pulse" : ""}">${maxGustLvl.alert ? "⚠️ " : ""}陣風 ${maxGustLvl.bft}級 ${maxGustLvl.label}</span>
                   </span>
                 </div>
                 <div class="card-stats-row">
@@ -5538,6 +5872,49 @@
       }
     }
 
+    function renderModalStickyAxes(W, H, pad, leftLabelsHtml, rightLabelsHtml) {
+      const stage = document.getElementById("modalChartStage");
+      if (stage) {
+        stage.style.setProperty("--modal-aspect", `${W} / ${H}`);
+        stage.style.setProperty("--modal-left-pct", `${(pad.left / W) * 100}%`);
+        stage.style.setProperty("--modal-right-pct", `${(pad.right / W) * 100}%`);
+      }
+
+      const leftSvg = document.getElementById("modalChartAxisLeft");
+      if (leftSvg) {
+        leftSvg.setAttribute("viewBox", `0 0 ${pad.left} ${H}`);
+        leftSvg.innerHTML = `
+          <defs>
+            <linearGradient id="modalStickyLeftBg" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="var(--bg-surface-2)" stop-opacity="0.98" />
+              <stop offset="88%" stop-color="var(--bg-surface-2)" stop-opacity="0.94" />
+              <stop offset="100%" stop-color="var(--bg-surface-2)" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="${pad.left}" height="${H}" fill="url(#modalStickyLeftBg)" />
+          <line x1="${pad.left - 1}" y1="${pad.top}" x2="${pad.left - 1}" y2="${H - pad.bottom}" stroke="var(--border-color)" stroke-width="1" />
+          ${leftLabelsHtml}
+        `;
+      }
+
+      const rightSvg = document.getElementById("modalChartAxisRight");
+      if (rightSvg) {
+        rightSvg.setAttribute("viewBox", `0 0 ${pad.right} ${H}`);
+        rightSvg.innerHTML = `
+          <defs>
+            <linearGradient id="modalStickyRightBg" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="var(--bg-surface-2)" stop-opacity="0" />
+              <stop offset="12%" stop-color="var(--bg-surface-2)" stop-opacity="0.94" />
+              <stop offset="100%" stop-color="var(--bg-surface-2)" stop-opacity="0.98" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="${pad.right}" height="${H}" fill="url(#modalStickyRightBg)" />
+          <line x1="1" y1="${pad.top}" x2="1" y2="${H - pad.bottom}" stroke="var(--border-color)" stroke-width="1" />
+          ${rightLabelsHtml}
+        `;
+      }
+    }
+
     function renderModalRainContent(dayList) {
       const rainInfo = evaluateDayRain(dayList);
       const peakProbRec = dayList.reduce((best, r) => r.precipProb > best.precipProb ? r : best, dayList[0]);
@@ -5587,12 +5964,12 @@
         <span class="legend-item"><i class="legend-dot" style="background:var(--accent-night-band);border:1px solid var(--border-strong)"></i>夜間觀星時段</span>
       `;
 
-      // 3. 高解析 24 小時 SVG 圖表
+      // 3. 高解析 24 小時 SVG 圖表（精簡左右軸寬度，擴大中間可視繪圖區）
       const svg = document.getElementById("modalChartSvg");
-      svg.setAttribute("viewBox", "0 0 880 340");
-
       const W = 880, H = 340;
-      const pad = { top: 28, right: 56, bottom: 42, left: 48 };
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+      const pad = { top: 30, right: 40, bottom: 46, left: 40 };
       const plotW = W - pad.left - pad.right;
       const plotH = H - pad.top - pad.bottom;
 
@@ -5612,27 +5989,36 @@
         }
       }
 
-      // 格線與左右 Y 軸
+      // 格線與左右 Y 軸（單位標於上方，刻度純數字並緊貼兩側邊界）
       let gridHtml = "";
+      let yInlineLabels = "";
+      let yLeftSticky = `<text x="2" y="16" text-anchor="start" fill="var(--c-rain-light)" font-size="11.5" font-weight="700" font-family="var(--font-sans)">機率%</text>`;
+      let yRightSticky = `<text x="${pad.right - 2}" y="16" text-anchor="end" fill="var(--c-rain)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">mm/h</text>`;
+      yInlineLabels += `<text x="2" y="16" text-anchor="start" fill="var(--c-rain-light)" font-size="11" font-weight="700" font-family="var(--font-sans)">機率%</text>`;
+      yInlineLabels += `<text x="${W - 2}" y="16" text-anchor="end" fill="var(--c-rain)" font-size="11" font-weight="700" font-family="var(--font-mono)">mm/h</text>`;
+
       [0, 25, 50, 75, 100].forEach(pct => {
         const y = (pad.top + plotH - (pct / 100) * plotH).toFixed(1);
         const rainTick = ((pct / 100) * maxRainAxis).toFixed(maxRainAxis <= 4 ? 1 : 0);
         const isHalf = pct === 50;
         gridHtml += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="${isHalf ? 'var(--border-strong)' : 'var(--border-color)'}" stroke-dasharray="${isHalf ? '5 4' : '0'}" />`;
-        gridHtml += `<text x="${pad.left - 8}" y="${(+y + 4).toFixed(1)}" text-anchor="end" fill="var(--c-rain-light)" font-size="11" font-family="var(--font-mono)">${pct}%</text>`;
-        gridHtml += `<text x="${W - pad.right + 8}" y="${(+y + 4).toFixed(1)}" text-anchor="start" fill="var(--c-rain)" font-size="11" font-family="var(--font-mono)">${rainTick}mm</text>`;
+        yInlineLabels += `<text x="${pad.left - 6}" y="${(+y + 4.5).toFixed(1)}" text-anchor="end" fill="var(--c-rain-light)" font-size="12.5" font-weight="700" font-family="var(--font-mono)">${pct}</text>`;
+        yInlineLabels += `<text x="${W - pad.right + 6}" y="${(+y + 4.5).toFixed(1)}" text-anchor="start" fill="var(--c-rain)" font-size="12.5" font-weight="700" font-family="var(--font-mono)">${rainTick}</text>`;
+        yLeftSticky += `<text x="${pad.left - 6}" y="${(+y + 4.5).toFixed(1)}" text-anchor="end" fill="var(--c-rain-light)" font-size="13.5" font-weight="700" font-family="var(--font-mono)">${pct}</text>`;
+        yRightSticky += `<text x="6" y="${(+y + 4.5).toFixed(1)}" text-anchor="start" fill="var(--c-rain)" font-size="13.5" font-weight="700" font-family="var(--font-mono)">${rainTick}</text>`;
       });
 
-      // X 軸 24 小時刻度
+      // X 軸 24 小時刻度（強化字級與主次對比）
       let xAxisHtml = "";
       for (let hr = 0; hr < 24; hr++) {
         const cx = xCenter(hr).toFixed(1);
-        if (hr % 3 === 0) {
+        const isMajor = hr % 3 === 0;
+        if (isMajor) {
           const gx = (pad.left + hr * slotW).toFixed(1);
           xAxisHtml += `<line x1="${gx}" y1="${pad.top}" x2="${gx}" y2="${H - pad.bottom}" stroke="var(--border-color)" stroke-dasharray="3 4" />`;
         }
         const padH = String(hr).padStart(2, "0");
-        xAxisHtml += `<text x="${cx}" y="${H - 16}" text-anchor="middle" fill="${hr % 3 === 0 ? 'var(--text-primary)' : 'var(--text-muted)'}" font-size="10.5" font-weight="${hr % 3 === 0 ? '600' : '400'}" font-family="var(--font-mono)">${padH}</text>`;
+        xAxisHtml += `<text x="${cx}" y="${H - 16}" text-anchor="middle" fill="${isMajor ? 'var(--text-primary)' : 'var(--text-secondary)'}" font-size="${isMajor ? '13' : '11.5'}" font-weight="${isMajor ? '800' : '600'}" font-family="var(--font-mono)">${padH}</text>`;
       }
 
       // 降雨機率區域與折線
@@ -5658,7 +6044,7 @@
         const by = (pad.top + plotH - hBar).toFixed(1);
         const col = rec.precip >= 1.5 ? "var(--c-rain-heavy)" : "var(--c-rain)";
         barsHtml += `<rect x="${bx}" y="${by}" width="${barW.toFixed(1)}" height="${hBar.toFixed(1)}" rx="3" fill="${col}" fill-opacity="0.82" />`;
-        barsHtml += `<text x="${xCenter(hr).toFixed(1)}" y="${Math.max(pad.top + 10, +by - 5).toFixed(1)}" text-anchor="middle" fill="var(--text-primary)" font-size="9.5" font-weight="700" font-family="var(--font-mono)">${rec.precip.toFixed(1)}</text>`;
+        barsHtml += `<text x="${xCenter(hr).toFixed(1)}" y="${Math.max(pad.top + 12, +by - 5).toFixed(1)}" text-anchor="middle" fill="var(--text-primary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">${rec.precip.toFixed(1)}</text>`;
       }
 
       // 降雨機率節點
@@ -5678,6 +6064,7 @@
         </defs>
         ${nightHtml}
         ${gridHtml}
+        <g class="svg-y-axis-labels">${yInlineLabels}</g>
         ${xAxisHtml}
         <path d="${probAreaPath}" fill="url(#modalRainProbGrad)" />
         ${barsHtml}
@@ -5688,6 +6075,7 @@
         <rect id="modalChartOverlay" x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair" />
       `;
 
+      renderModalStickyAxes(W, H, pad, yLeftSticky, yRightSticky);
       bindModalChartInteraction(W, pad, plotW, hourMap, "rain", cumRainByHour);
 
       // 4. 四時段彙整卡片
@@ -5734,7 +6122,7 @@
           <div class="modal-kpi-label">最大平均風速</div>
           <div class="modal-kpi-val" style="color:${peakWindRec.windLvl.color};">
             ${peakWindRec.windSpeed.toFixed(1)} km/h
-            <span class="badge ${peakWindRec.windLvl.badge}">${peakWindRec.windLvl.bft}級 ${peakWindRec.windLvl.label}</span>
+            <span class="badge ${peakWindRec.windLvl.badge}${peakWindRec.windLvl.alert ? " gust-badge-pulse" : ""}">${peakWindRec.windLvl.alert ? "⚠️ " : ""}${peakWindRec.windLvl.bft}級 ${peakWindRec.windLvl.label}</span>
           </div>
           <div class="modal-kpi-sub">${(peakWindRec.windSpeed / 3.6).toFixed(1)} m/s · 出現於 ${peakWindRec.hm}</div>
         </div>
@@ -5742,7 +6130,7 @@
           <div class="modal-kpi-label">最大陣風</div>
           <div class="modal-kpi-val" style="color:${peakGustRec.gustLvl.color};">
             ${peakGustRec.windGust.toFixed(1)} km/h
-            <span class="badge ${peakGustRec.gustLvl.badge} ${peakGustRec.gustLvl.alert ? "gust-badge-pulse" : ""}">${peakGustRec.gustLvl.bft}級 ${peakGustRec.gustLvl.label}</span>
+            <span class="badge ${peakGustRec.gustLvl.badge} ${peakGustRec.gustLvl.alert ? "gust-badge-pulse" : ""}">${peakGustRec.gustLvl.alert ? "⚠️ " : ""}${peakGustRec.gustLvl.bft}級 ${peakGustRec.gustLvl.label}</span>
           </div>
           <div class="modal-kpi-sub">${(peakGustRec.windGust / 3.6).toFixed(1)} m/s · 出現於 ${peakGustRec.hm}</div>
         </div>
@@ -5770,12 +6158,12 @@
         <span class="legend-item">➤ 底部箭頭為各小時風吹去方向</span>
       `;
 
-      // 3. 高解析 24 小時 SVG 風速與陣風圖表（左軸 km/h、右軸 m/s、底部 24hr 風向箭頭）
+      // 3. 高解析 24 小時 SVG 風速與陣風圖表（左軸 km/h、右軸 m/s 緊貼兩側，純數字刻度）
       const svg = document.getElementById("modalChartSvg");
-      svg.setAttribute("viewBox", "0 0 880 356");
-
       const W = 880, H = 356;
-      const pad = { top: 28, right: 62, bottom: 58, left: 52 };
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+      const pad = { top: 32, right: 42, bottom: 62, left: 40 };
       const plotW = W - pad.left - pad.right;
       const plotH = H - pad.top - pad.bottom;
 
@@ -5784,7 +6172,7 @@
       const slotW = plotW / 24;
       const xCenter = (hr) => pad.left + (hr + 0.5) * slotW;
 
-      // 三日統一上限（至少 45，取 10 的倍數方便切刻度）
+      // 三日統一上限（至少 50，取 10 的倍數方便切刻度）
       const peak72Gust = STATE.records.length ? Math.max(...STATE.records.map(r => r.windGust)) : 45;
       const maxWindAxis = Math.max(50, Math.ceil(peak72Gust / 10) * 10);
 
@@ -5796,8 +6184,14 @@
         }
       }
 
-      // 格線與左右雙單位軸 (左 km/h, 右 m/s)
+      // 格線與左右雙單位軸 (左 km/h、右 m/s 標示於頂端，刻度改純數字並往兩側外推)
       let gridHtml = "";
+      let yInlineLabels = "";
+      let yLeftSticky = `<text x="2" y="17" text-anchor="start" fill="var(--text-secondary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">km/h</text>`;
+      let yRightSticky = `<text x="${pad.right - 2}" y="17" text-anchor="end" fill="var(--text-secondary)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">m/s</text>`;
+      yInlineLabels += `<text x="2" y="17" text-anchor="start" fill="var(--text-secondary)" font-size="11" font-weight="700" font-family="var(--font-mono)">km/h</text>`;
+      yInlineLabels += `<text x="${W - 2}" y="17" text-anchor="end" fill="var(--text-secondary)" font-size="11" font-weight="700" font-family="var(--font-mono)">m/s</text>`;
+
       const steps = 5;
       for (let s = 0; s <= steps; s++) {
         const ratio = s / steps;
@@ -5805,19 +6199,20 @@
         const msVal = (kmhVal / 3.6).toFixed(1);
         const y = (pad.top + plotH - ratio * plotH).toFixed(1);
         gridHtml += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border-color)" />`;
-        gridHtml += `<text x="${pad.left - 8}" y="${(+y + 4).toFixed(1)}" text-anchor="end" fill="var(--text-secondary)" font-size="11" font-family="var(--font-mono)">${kmhVal}</text>`;
-        gridHtml += `<text x="${W - pad.right + 8}" y="${(+y + 4).toFixed(1)}" text-anchor="start" fill="var(--text-muted)" font-size="11" font-family="var(--font-mono)">${msVal}m/s</text>`;
+        yInlineLabels += `<text x="${pad.left - 6}" y="${(+y + 4.5).toFixed(1)}" text-anchor="end" fill="var(--text-primary)" font-size="12.5" font-weight="700" font-family="var(--font-mono)">${kmhVal}</text>`;
+        yInlineLabels += `<text x="${W - pad.right + 6}" y="${(+y + 4.5).toFixed(1)}" text-anchor="start" fill="var(--text-secondary)" font-size="12.5" font-weight="700" font-family="var(--font-mono)">${msVal}</text>`;
+        yLeftSticky += `<text x="${pad.left - 6}" y="${(+y + 4.5).toFixed(1)}" text-anchor="end" fill="var(--text-primary)" font-size="13.5" font-weight="700" font-family="var(--font-mono)">${kmhVal}</text>`;
+        yRightSticky += `<text x="6" y="${(+y + 4.5).toFixed(1)}" text-anchor="start" fill="var(--text-secondary)" font-size="13" font-weight="700" font-family="var(--font-mono)">${msVal}</text>`;
       }
-      gridHtml += `<text x="${pad.left - 8}" y="${pad.top - 10}" text-anchor="end" fill="var(--text-muted)" font-size="10" font-family="var(--font-mono)">km/h</text>`;
 
       // 參考虛線：29 km/h (5級) & 36 km/h (10 m/s 強陣風)
       const yBft5 = (pad.top + plotH - (29 / maxWindAxis) * plotH).toFixed(1);
-      gridHtml += `<line x1="${pad.left}" y1="${yBft5}" x2="${W - pad.right}" y2="${yBft5}" stroke="var(--w-fresh)" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="4 4" />`;
-      gridHtml += `<text x="${pad.left + 4}" y="${(+yBft5 - 4).toFixed(1)}" text-anchor="start" fill="var(--w-fresh)" font-size="9.5" font-weight="600" font-family="var(--font-mono)">5級清風 29km/h (8.1m/s)</text>`;
+      gridHtml += `<line x1="${pad.left}" y1="${yBft5}" x2="${W - pad.right}" y2="${yBft5}" stroke="var(--w-fresh)" stroke-opacity="0.5" stroke-width="1" stroke-dasharray="4 4" />`;
+      gridHtml += `<text x="${pad.left + 6}" y="${(+yBft5 - 5).toFixed(1)}" text-anchor="start" fill="var(--w-fresh)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">5級清風 29km/h (8.1m/s)</text>`;
 
       const yRef36 = (pad.top + plotH - (36 / maxWindAxis) * plotH).toFixed(1);
-      gridHtml += `<line x1="${pad.left}" y1="${yRef36}" x2="${W - pad.right}" y2="${yRef36}" stroke="var(--w-strong)" stroke-opacity="0.7" stroke-width="1.2" stroke-dasharray="6 4" />`;
-      gridHtml += `<text x="${W - pad.right - 4}" y="${(+yRef36 - 4).toFixed(1)}" text-anchor="end" fill="var(--w-strong)" font-size="10" font-weight="700" font-family="var(--font-mono)">⚠ 強陣風參考線 36km/h (10.0m/s)</text>`;
+      gridHtml += `<line x1="${pad.left}" y1="${yRef36}" x2="${W - pad.right}" y2="${yRef36}" stroke="var(--w-strong)" stroke-opacity="0.75" stroke-width="1.2" stroke-dasharray="6 4" />`;
+      gridHtml += `<text x="${W - pad.right - 6}" y="${(+yRef36 - 5).toFixed(1)}" text-anchor="end" fill="var(--w-strong)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">⚠ 強陣風參考線 36km/h (10.0m/s)</text>`;
 
       // 24 小時 X 軸、風向箭頭、雙層疊加柱與趨勢線
       let xAxisHtml = "";
@@ -5829,12 +6224,13 @@
       for (let hr = 0; hr < 24; hr++) {
         const rec = hourMap[hr];
         const cx = xCenter(hr);
-        if (hr % 3 === 0) {
+        const isMajor = hr % 3 === 0;
+        if (isMajor) {
           const gx = (pad.left + hr * slotW).toFixed(1);
           xAxisHtml += `<line x1="${gx}" y1="${pad.top}" x2="${gx}" y2="${H - pad.bottom}" stroke="var(--border-color)" stroke-dasharray="3 4" />`;
         }
         const padH = String(hr).padStart(2, "0");
-        xAxisHtml += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="${hr % 3 === 0 ? 'var(--text-primary)' : 'var(--text-muted)'}" font-size="10.5" font-weight="${hr % 3 === 0 ? '600' : '400'}" font-family="var(--font-mono)">${padH}</text>`;
+        xAxisHtml += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" fill="${isMajor ? 'var(--text-primary)' : 'var(--text-secondary)'}" font-size="${isMajor ? '13' : '11.5'}" font-weight="${isMajor ? '800' : '600'}" font-family="var(--font-mono)">${padH}</text>`;
 
         if (!rec) continue;
 
@@ -5856,15 +6252,15 @@
 
         // 標註當日最大陣風數值
         if (hr === peakGustRec.hour) {
-          barsHtml += `<text x="${cx.toFixed(1)}" y="${Math.max(pad.top + 10, +yGust - 6).toFixed(1)}" text-anchor="middle" fill="${rec.gustLvl.color}" font-size="10" font-weight="700" font-family="var(--font-mono)">${gust.toFixed(1)}</text>`;
+          barsHtml += `<text x="${cx.toFixed(1)}" y="${Math.max(pad.top + 12, +yGust - 6).toFixed(1)}" text-anchor="middle" fill="${rec.gustLvl.color}" font-size="11.5" font-weight="800" font-family="var(--font-mono)">${gust.toFixed(1)}</text>`;
         }
 
         // 底部風向箭頭（指向風吹去的方向）
         const arrowRot = (rec.windDir + 180) % 360;
-        const ay = H - 38;
+        const ay = H - 40;
         xAxisHtml += `
           <g transform="translate(${cx.toFixed(1)}, ${ay}) rotate(${arrowRot})">
-            <path d="M0,-6 L4.2,5.5 L0,2.8 L-4.2,5.5 Z" fill="${rec.windLvl.color}" opacity="0.92" />
+            <path d="M0,-6.5 L4.5,5.5 L0,2.8 L-4.5,5.5 Z" fill="${rec.windLvl.color}" opacity="0.95" />
           </g>
         `;
 
@@ -5883,6 +6279,7 @@
         </defs>
         ${nightHtml}
         ${gridHtml}
+        <g class="svg-y-axis-labels">${yInlineLabels}</g>
         ${xAxisHtml}
         ${barsHtml}
         <path d="${gustLinePath}" fill="none" stroke="var(--c-gust)" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.85" />
@@ -5892,6 +6289,7 @@
         <rect id="modalChartOverlay" x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair" />
       `;
 
+      renderModalStickyAxes(W, H, pad, yLeftSticky, yRightSticky);
       bindModalChartInteraction(W, pad, plotW, hourMap, "wind", null);
 
       // 4. 四時段彙整卡片
@@ -7247,8 +7645,13 @@
       const data = STATE.records;
       if (!data.length) return;
 
-      const W = 1000, H = 310;
-      const pad = { top: 24, right: 56, bottom: 42, left: 48 };
+      const W = 1000, H = 326;
+      const isCloudsTab = STATE.activeChart === "clouds";
+      const pad = isCloudsTab
+        ? { top: 32, right: 14, bottom: 46, left: 40 }
+        : { top: 32, right: 38, bottom: 46, left: 38 };
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
       const plotW = W - pad.left - pad.right;
       const plotH = H - pad.top - pad.bottom;
 
@@ -7273,13 +7676,20 @@
           const x = xScale(i);
           const isMidnight = d.hour === 0;
           xAxisHtml += `<line x1="${x}" y1="${pad.top}" x2="${x}" y2="${H - pad.bottom}" stroke="var(--border-color)" stroke-dasharray="${isMidnight ? '0' : '3 4'}" stroke-width="${isMidnight ? 1.4 : 1}" />`;
-          const label = isMidnight ? d.dateStr.slice(5) : `${String(d.hour).padStart(2, "0")}h`;
-          xAxisHtml += `<text x="${x}" y="${H - 16}" text-anchor="middle" fill="${isMidnight ? 'var(--text-primary)' : 'var(--text-muted)'}" font-size="11" font-weight="${isMidnight ? '700' : '400'}" font-family="var(--font-mono)">${label}</text>`;
+          const label = isMidnight ? formatDayLabel(d.dateStr).replace(" ", "") : `${String(d.hour).padStart(2, "0")}h`;
+          const isFirstMidnight = isMidnight && i === 0;
+          const textX = isFirstMidnight ? x : x;
+          const anchor = isFirstMidnight ? "start" : "middle";
+          xAxisHtml += `<text x="${textX}" y="${H - 15}" text-anchor="${anchor}" fill="${isMidnight ? 'var(--text-primary)' : 'var(--text-secondary)'}" font-size="${isMidnight ? '13.5' : '12.5'}" font-weight="${isMidnight ? '800' : '600'}" font-family="${isMidnight ? 'var(--font-sans)' : 'var(--font-mono)'}">${label}</text>`;
         }
       });
 
       let defsHtml = "";
-      let yAxisHtml = "";
+      let yGridHtml = "";
+      let leftAxisInlineHtml = "";
+      let rightAxisInlineHtml = "";
+      let leftAxisStickyLabels = "";
+      let rightAxisStickyLabels = "";
       let seriesHtml = "";
 
       const makePath = (vals, minV, maxV) => {
@@ -7318,10 +7728,14 @@
           <span class="legend-item"><i class="legend-dot" style="background:var(--accent-night-band);border:1px solid var(--border-strong)"></i>夜間觀星時段</span>
         `;
 
+        leftAxisInlineHtml += `<text x="2" y="17" text-anchor="start" fill="var(--text-secondary)" font-size="11.5" font-weight="700" font-family="var(--font-sans)">雲量%</text>`;
+        leftAxisStickyLabels += `<text x="2" y="17" text-anchor="start" fill="var(--text-secondary)" font-size="12" font-weight="700" font-family="var(--font-sans)">雲量%</text>`;
+
         [0, 25, 50, 75, 100].forEach(val => {
           const y = pad.top + plotH - (val / 100) * plotH;
-          yAxisHtml += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border-color)" />`;
-          yAxisHtml += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-size="11" font-family="var(--font-mono)">${val}%</text>`;
+          yGridHtml += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border-color)" />`;
+          leftAxisInlineHtml += `<text x="${pad.left - 6}" y="${(y + 4.5).toFixed(1)}" text-anchor="end" fill="var(--text-primary)" font-size="12.5" font-weight="700" font-family="var(--font-mono)">${val}</text>`;
+          leftAxisStickyLabels += `<text x="${pad.left - 6}" y="${(y + 4.5).toFixed(1)}" text-anchor="end" fill="var(--text-primary)" font-size="14" font-weight="700" font-family="var(--font-mono)">${val}</text>`;
         });
 
         seriesHtml += `<path d="${makeArea(data.map(d => d.cloudLow), 0, 100)}" fill="var(--c-cloud-low)" fill-opacity="0.16" />`;
@@ -7339,14 +7753,21 @@
         const minT = Math.floor(Math.min(...data.map(d => d.dewPoint)) - 2);
         const maxT = Math.ceil(Math.max(...data.map(d => d.temp)) + 2);
 
+        leftAxisInlineHtml += `<text x="2" y="17" text-anchor="start" fill="var(--c-temp)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">°C</text>`;
+        rightAxisInlineHtml += `<text x="${W - 2}" y="17" text-anchor="end" fill="var(--c-rh)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">%</text>`;
+        leftAxisStickyLabels += `<text x="2" y="17" text-anchor="start" fill="var(--c-temp)" font-size="12.5" font-weight="700" font-family="var(--font-mono)">°C</text>`;
+        rightAxisStickyLabels += `<text x="${pad.right - 2}" y="17" text-anchor="end" fill="var(--c-rh)" font-size="12.5" font-weight="700" font-family="var(--font-mono)">%</text>`;
+
         for (let step = 0; step <= 4; step++) {
           const ratio = step / 4;
           const y = pad.top + plotH - ratio * plotH;
           const tVal = (minT + ratio * (maxT - minT)).toFixed(0);
           const rhVal = Math.round(ratio * 100);
-          yAxisHtml += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border-color)" />`;
-          yAxisHtml += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="var(--c-temp)" font-size="11" font-family="var(--font-mono)">${tVal}°</text>`;
-          yAxisHtml += `<text x="${W - pad.right + 8}" y="${y + 4}" text-anchor="start" fill="var(--c-rh)" font-size="11" font-family="var(--font-mono)">${rhVal}%</text>`;
+          yGridHtml += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border-color)" />`;
+          leftAxisInlineHtml += `<text x="${pad.left - 6}" y="${(y + 4.5).toFixed(1)}" text-anchor="end" fill="var(--c-temp)" font-size="12.5" font-weight="700" font-family="var(--font-mono)">${tVal}</text>`;
+          rightAxisInlineHtml += `<text x="${W - pad.right + 6}" y="${(y + 4.5).toFixed(1)}" text-anchor="start" fill="var(--c-rh)" font-size="12.5" font-weight="700" font-family="var(--font-mono)">${rhVal}</text>`;
+          leftAxisStickyLabels += `<text x="${pad.left - 6}" y="${(y + 4.5).toFixed(1)}" text-anchor="end" fill="var(--c-temp)" font-size="14" font-weight="700" font-family="var(--font-mono)">${tVal}</text>`;
+          rightAxisStickyLabels += `<text x="6" y="${(y + 4.5).toFixed(1)}" text-anchor="start" fill="var(--c-rh)" font-size="14" font-weight="700" font-family="var(--font-mono)">${rhVal}</text>`;
         }
 
         seriesHtml += `<path d="${makeArea(data.map(d => d.rh), 0, 100)}" fill="var(--c-rh)" fill-opacity="0.12" />`;
@@ -7358,7 +7779,7 @@
         legendEl.innerHTML = `
           <span class="legend-item"><i class="legend-dot" style="background:var(--accent-star)"></i>觀星指數 (0–100，左軸)</span>
           <span class="legend-item"><i class="legend-dot" style="background:var(--c-rain)"></i>時雨量 (mm)</span>
-          <span class="legend-item"><i class="legend-dot" style="background:var(--c-wind)"></i>平均風速（實線，右軸）</span>
+          <span class="legend-item"><i class="legend-dot" style="background:var(--c-wind)"></i>平均風速（實線，右軸 km/h）</span>
           <span class="legend-item"><i class="legend-line-dashed"></i>陣風（虛線）</span>
           <span class="legend-item"><i class="legend-band"></i>風速–陣風落差帶</span>
         `;
@@ -7386,18 +7807,25 @@
           </defs>
         `;
 
+        leftAxisInlineHtml += `<text x="2" y="17" text-anchor="start" fill="var(--accent-star)" font-size="11.5" font-weight="700" font-family="var(--font-sans)">觀星</text>`;
+        rightAxisInlineHtml += `<text x="${W - 2}" y="17" text-anchor="end" fill="var(--c-wind)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">km/h</text>`;
+        leftAxisStickyLabels += `<text x="2" y="17" text-anchor="start" fill="var(--accent-star)" font-size="12" font-weight="700" font-family="var(--font-sans)">觀星</text>`;
+        rightAxisStickyLabels += `<text x="${pad.right - 2}" y="17" text-anchor="end" fill="var(--c-wind)" font-size="12" font-weight="700" font-family="var(--font-mono)">km/h</text>`;
+
         [0, 25, 50, 75, 100].forEach(val => {
           const y = pad.top + plotH - (val / 100) * plotH;
           const wVal = Math.round((val / 100) * maxWind);
-          yAxisHtml += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border-color)" />`;
-          yAxisHtml += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="var(--accent-star)" font-size="11" font-family="var(--font-mono)">${val}</text>`;
-          yAxisHtml += `<text x="${W - pad.right + 8}" y="${y + 4}" text-anchor="start" fill="var(--c-wind)" font-size="11" font-family="var(--font-mono)">${wVal}km/h</text>`;
+          yGridHtml += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border-color)" />`;
+          leftAxisInlineHtml += `<text x="${pad.left - 6}" y="${(y + 4.5).toFixed(1)}" text-anchor="end" fill="var(--accent-star)" font-size="12.5" font-weight="700" font-family="var(--font-mono)">${val}</text>`;
+          rightAxisInlineHtml += `<text x="${W - pad.right + 6}" y="${(y + 4.5).toFixed(1)}" text-anchor="start" fill="var(--c-wind)" font-size="12.5" font-weight="700" font-family="var(--font-mono)">${wVal}</text>`;
+          leftAxisStickyLabels += `<text x="${pad.left - 6}" y="${(y + 4.5).toFixed(1)}" text-anchor="end" fill="var(--accent-star)" font-size="14" font-weight="700" font-family="var(--font-mono)">${val}</text>`;
+          rightAxisStickyLabels += `<text x="6" y="${(y + 4.5).toFixed(1)}" text-anchor="start" fill="var(--c-wind)" font-size="14" font-weight="700" font-family="var(--font-mono)">${wVal}</text>`;
         });
 
         if (maxWind >= 36) {
           const yWarn = pad.top + plotH - (36 / maxWind) * plotH;
-          yAxisHtml += `<line x1="${pad.left}" y1="${yWarn.toFixed(1)}" x2="${W - pad.right}" y2="${yWarn.toFixed(1)}" stroke="var(--w-strong)" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="6 4" />`;
-          yAxisHtml += `<text x="${W - pad.right - 4}" y="${(yWarn - 4).toFixed(1)}" text-anchor="end" fill="var(--w-strong)" font-size="10" font-weight="600" font-family="var(--font-mono)">⚠ 36km/h (10m/s) 強陣風參考線</text>`;
+          yGridHtml += `<line x1="${pad.left}" y1="${yWarn.toFixed(1)}" x2="${W - pad.right}" y2="${yWarn.toFixed(1)}" stroke="var(--w-strong)" stroke-opacity="0.6" stroke-width="1.1" stroke-dasharray="6 4" />`;
+          yGridHtml += `<text x="${W - pad.right - 6}" y="${(yWarn - 5).toFixed(1)}" text-anchor="end" fill="var(--w-strong)" font-size="11.5" font-weight="700" font-family="var(--font-mono)">⚠ 36km/h (10m/s) 強陣風參考線</text>`;
         }
 
         const windSpeeds = data.map(d => d.windSpeed);
@@ -7437,11 +7865,60 @@
         ${defsHtml}
         ${nightBands}
         ${xAxisHtml}
-        ${yAxisHtml}
+        ${yGridHtml}
+        <g class="svg-y-axis-labels">${leftAxisInlineHtml}${rightAxisInlineHtml}</g>
         ${seriesHtml}
         <line id="chartCrosshair" x1="0" y1="${pad.top}" x2="0" y2="${H - pad.bottom}" stroke="var(--text-primary)" stroke-width="1.2" stroke-dasharray="4 3" opacity="0" />
         <rect id="chartOverlay" x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair" />
       `;
+
+      // 同步動態寬度與手機版左右固定縱軸 SVG 層
+      const stage = document.getElementById("mainChartStage");
+      if (stage) {
+        stage.style.setProperty("--main-aspect", `${W} / ${H}`);
+        stage.style.setProperty("--main-left-pct", `${(pad.left / W) * 100}%`);
+        stage.style.setProperty("--main-right-pct", `${(pad.right / W) * 100}%`);
+      }
+
+      const leftAxisSvg = document.getElementById("mainChartAxisLeft");
+      if (leftAxisSvg) {
+        leftAxisSvg.setAttribute("viewBox", `0 0 ${pad.left} ${H}`);
+        leftAxisSvg.innerHTML = `
+          <defs>
+            <linearGradient id="stickyAxisLeftBg" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="var(--bg-surface)" stop-opacity="1" />
+              <stop offset="92%" stop-color="var(--bg-surface)" stop-opacity="1" />
+              <stop offset="100%" stop-color="var(--bg-surface)" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="${pad.left}" height="${H}" fill="url(#stickyAxisLeftBg)" />
+          <line x1="${pad.left - 1}" y1="${pad.top}" x2="${pad.left - 1}" y2="${H - pad.bottom}" stroke="var(--border-color)" stroke-width="1" />
+          ${leftAxisStickyLabels}
+        `;
+      }
+
+      const rightAxisSvg = document.getElementById("mainChartAxisRight");
+      if (rightAxisSvg) {
+        if (rightAxisStickyLabels) {
+          rightAxisSvg.classList.remove("is-empty");
+          rightAxisSvg.setAttribute("viewBox", `0 0 ${pad.right} ${H}`);
+          rightAxisSvg.innerHTML = `
+            <defs>
+              <linearGradient id="stickyAxisRightBg" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="var(--bg-surface)" stop-opacity="0" />
+                <stop offset="8%" stop-color="var(--bg-surface)" stop-opacity="1" />
+                <stop offset="100%" stop-color="var(--bg-surface)" stop-opacity="1" />
+              </linearGradient>
+            </defs>
+            <rect x="0" y="0" width="${pad.right}" height="${H}" fill="url(#stickyAxisRightBg)" />
+            <line x1="1" y1="${pad.top}" x2="1" y2="${H - pad.bottom}" stroke="var(--border-color)" stroke-width="1" />
+            ${rightAxisStickyLabels}
+          `;
+        } else {
+          rightAxisSvg.classList.add("is-empty");
+          rightAxisSvg.innerHTML = "";
+        }
+      }
 
       bindChartInteraction(W, pad, plotW);
     }
@@ -7836,8 +8313,8 @@
 
       const clearIds = [
         "summaryGrid", "forecastTableBody", "hourlyCardList", "mobileHeroCard", "mobileDayPillsTrack",
-        "mainChartSvg", "chartLegend", "chartTooltip", "tableFilters",
-        "modalDayTabs", "modalKpiGrid", "modalChartLegend", "modalChartSvg", "modalChartTooltip", "modalPeriodGrid",
+        "mainChartSvg", "mainChartAxisLeft", "mainChartAxisRight", "chartLegend", "chartTooltip", "tableFilters",
+        "modalDayTabs", "modalKpiGrid", "modalChartLegend", "modalChartSvg", "modalChartAxisLeft", "modalChartAxisRight", "modalChartTooltip", "modalPeriodGrid",
         "mmKpiGrid", "mmSubControls", "mmModelPills", "mmChartLegend", "mmChartSvg", "mmChartTooltip",
         "favList"
       ];
@@ -8017,8 +8494,8 @@
 
       const clearIds = [
         "summaryGrid", "forecastTableBody", "hourlyCardList", "mobileHeroCard", "mobileDayPillsTrack",
-        "mainChartSvg", "chartLegend", "chartTooltip", "tableFilters",
-        "modalDayTabs", "modalKpiGrid", "modalChartLegend", "modalChartSvg", "modalChartTooltip", "modalPeriodGrid",
+        "mainChartSvg", "mainChartAxisLeft", "mainChartAxisRight", "chartLegend", "chartTooltip", "tableFilters",
+        "modalDayTabs", "modalKpiGrid", "modalChartLegend", "modalChartSvg", "modalChartAxisLeft", "modalChartAxisRight", "modalChartTooltip", "modalPeriodGrid",
         "mmKpiGrid", "mmSubControls", "mmModelPills", "mmChartLegend", "mmChartSvg", "mmChartTooltip",
         "favList"
       ];
@@ -9288,7 +9765,7 @@
       if (snap && snap.rawApiData && snap.config) {
         Object.assign(CONFIG, snap.config);
         STATE.activeModel = snap.activeModel || "best_match";
-        STATE.activeChart = snap.activeChart || "clouds";
+        STATE.activeChart = snap.activeChart || "temp_fog";
         STATE.activeFilter = snap.activeFilter || "all";
         STATE.dateLocked = !!snap.dateLocked;
         STATE.isOffline = !!snap.isOfflineSource;
